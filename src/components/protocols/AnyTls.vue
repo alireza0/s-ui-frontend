@@ -14,6 +14,35 @@
           auto-grow
           hide-details
         />
+        <v-btn-toggle
+          :model-value="schemeMode"
+          mandatory
+          density="compact"
+          variant="outlined"
+          class="mt-3"
+        >
+          <v-btn
+            value="default"
+            size="small"
+            @click="useDefaultScheme"
+          >
+            {{ $t('types.anytls.paddingDefault') }}
+          </v-btn>
+          <v-btn
+            value="random"
+            size="small"
+            @click="useRandomScheme"
+          >
+            {{ $t('types.anytls.paddingRandom') }}
+          </v-btn>
+          <v-btn
+            value="custom"
+            size="small"
+            disabled
+          >
+            {{ $t('types.anytls.paddingCustom') }}
+          </v-btn>
+        </v-btn-toggle>
       </v-col>
     </v-row>
     <v-row v-else>
@@ -77,6 +106,7 @@
 import { computed } from 'vue'
 import { Inbound } from '@/types/inbounds'
 import { Outbound } from '@/types/outbounds'
+import { generatePaddingScheme, paddingSchemeMode } from '@/plugins/paddingScheme'
 
 // One form serves both directions: the inbound side carries the padding
 // scheme, the outbound side the password and the idle session tuning.
@@ -108,6 +138,20 @@ const padding_scheme = computed({
   },
   set: (v: string) => { data.value.padding_scheme = v.length > 0 ? v.split("\n") : undefined },
 })
+
+// The scheme switch under the textarea. Its state is derived from the text:
+// an empty field -- which means the core default -- and the library scheme
+// itself read as "default", a scheme in the generator's shape reads as
+// "random", and anything else was written or edited by hand and reads as
+// "custom". Picking Default clears the field instead of freezing today's
+// library scheme into the config, so the inbound keeps following the core
+// default when the library's default changes; picking Random rolls a fresh
+// generated scheme. Custom is a state, not an action, so its button is
+// disabled. The textarea stays editable either way, and clearing the field
+// is a real choice that nothing rewrites.
+const schemeMode = computed(() => paddingSchemeMode(data.value.padding_scheme))
+const useDefaultScheme = () => { data.value.padding_scheme = undefined }
+const useRandomScheme = () => { data.value.padding_scheme = generatePaddingScheme() }
 
 const idleInterval = computed({
   get: (): number => {
