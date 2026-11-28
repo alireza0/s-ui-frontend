@@ -24,10 +24,17 @@ export const DefaultPaddingScheme: string[] = [
 const JitterPct = 20
 export const MaxBound = 1400
 
-function jitterBound(bound: number): number {
-  const pct = RandomUtil.randomIntRange(-JitterPct, JitterPct)
+function scaleBound(bound: number, pct: number): number {
   const scaled = Math.floor((bound * (100 + pct)) / 100)
   return Math.max(10, Math.round(scaled / 10) * 10)
+}
+
+function jitterBound(bound: number): number {
+  return scaleBound(bound, RandomUtil.randomIntRange(-JitterPct, JitterPct))
+}
+
+function minRangeWidth(lo: number, hi: number): number {
+  return Math.max(40, Math.floor((hi - lo) / 4))
 }
 
 function jitterRange(lo: number, hi: number): [number, number] {
@@ -35,7 +42,7 @@ function jitterRange(lo: number, hi: number): [number, number] {
   let newHi = jitterBound(hi)
   if (newHi > MaxBound) newHi = MaxBound
   // Keep a usable width: at least a quarter of the original, never under 40.
-  const minWidth = Math.max(40, Math.floor((hi - lo) / 4))
+  const minWidth = minRangeWidth(lo, hi)
   if (newHi - newLo < minWidth) {
     newHi = newLo + minWidth
     if (newHi > MaxBound) {
@@ -93,11 +100,29 @@ function splitLine(line: string): [string, string | undefined] {
   return [line.slice(0, idx), line.slice(idx + 1)]
 }
 
+// Whether a range could have come out of jitterRange for the default range
+// defLo-defHi: bounds on the generator's 10-step grid, each inside its jitter
+// window, or moved only by the cap and minimum-width corrections.
+function isJitteredRange(lo: number, hi: number, defLo: number, defHi: number): boolean {
+  if (lo % 10 !== 0 || hi % 10 !== 0) {
+    return false
+  }
+  const minWidth = minRangeWidth(defLo, defHi)
+  if (hi - lo < minWidth || hi > MaxBound) {
+    return false
+  }
+  const inWindow = (value: number, bound: number) =>
+    value >= scaleBound(bound, -JitterPct) && value <= scaleBound(bound, JitterPct)
+  const loOK = inWindow(lo, defLo) || lo === MaxBound - minWidth
+  const hiOK = inWindow(hi, defHi) || hi === MaxBound || hi === lo + minWidth
+  return loOK && hiOK
+}
+
 // Whether a scheme could have come out of generatePaddingScheme: the
 // default's shape exactly -- same lines, same keys, same segments, same
 // check marks, same fixed sizes -- with only the true ranges moved, each
-// keeping the generator's floor, cap and minimum width. A scheme that
-// breaks the shape was written or edited by hand.
+// within the generator's jitter window. A scheme that breaks the shape or
+// moves a range further was written or edited by hand.
 export function isGeneratedPaddingScheme(lines?: string[]): boolean {
   if (!lines || lines.length !== DefaultPaddingScheme.length) {
     return false
@@ -125,10 +150,7 @@ export function isGeneratedPaddingScheme(lines?: string[]): boolean {
       if (!match) {
         return false
       }
-      const lo = Number(match[1])
-      const hi = Number(match[2])
-      const minWidth = Math.max(40, Math.floor((Number(def[2]) - Number(def[1])) / 4))
-      return lo >= 10 && hi <= MaxBound && hi > lo && hi - lo >= minWidth
+      return isJitteredRange(Number(match[1]), Number(match[2]), Number(def[1]), Number(def[2]))
     })
   })
 }

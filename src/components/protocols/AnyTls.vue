@@ -11,6 +11,8 @@
         <v-textarea
           v-model="padding_scheme"
           label="Padding scheme"
+          :placeholder="DefaultPaddingScheme.join('\n')"
+          persistent-placeholder
           auto-grow
           hide-details
         />
@@ -106,7 +108,7 @@
 import { computed } from 'vue'
 import { Inbound } from '@/types/inbounds'
 import { Outbound } from '@/types/outbounds'
-import { generatePaddingScheme, paddingSchemeMode } from '@/plugins/paddingScheme'
+import { DefaultPaddingScheme, generatePaddingScheme, paddingSchemeMode } from '@/plugins/paddingScheme'
 
 // One form serves both directions: the inbound side carries the padding
 // scheme, the outbound side the password and the idle session tuning.

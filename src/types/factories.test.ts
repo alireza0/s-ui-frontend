@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest'
 import { InTypes, createInbound } from './inbounds'
-import { DefaultPaddingScheme } from '@/plugins/paddingScheme'
 import { OutTypes, createOutbound } from './outbounds'
 import { EpTypes, createEndpoint } from './endpoints'
 import { SrvTypes, createSrv } from './services'
@@ -48,11 +47,12 @@ describe.each([
 // holding a shared array or object would fail this.
 describe('defaults are not shared between instances', () => {
   it('keeps a nested array private to the instance it came from', () => {
-    const first = createInbound(InTypes.AnyTls) as { padding_scheme?: string[] }
-    const second = createInbound(InTypes.AnyTls) as { padding_scheme?: string[] }
-    first.padding_scheme?.push('injected')
-    expect(second.padding_scheme).not.toContain('injected')
+    const first = createEndpoint(EpTypes.Wireguard) as { address?: string[] }
+    const second = createEndpoint(EpTypes.Wireguard) as { address?: string[] }
+    first.address?.push('injected')
+    expect(second.address).not.toContain('injected')
   })
+
 
   it('keeps a nested object private to the instance it came from', () => {
     const first = createInbound(InTypes.ShadowTLS) as { handshake?: { server_port?: number } }
@@ -95,13 +95,14 @@ describe('inbound secrets', () => {
   })
 })
 
-// A created AnyTLS inbound starts from the library default padding scheme;
-// the form's scheme switch is where the operator trades it for a generated
-// one. A scheme the caller supplies -- an edit, a duplicate -- is kept.
+// A created AnyTLS inbound leaves the padding scheme empty, so the core
+// default applies and keeps following the library; the form's scheme switch
+// is where the operator trades it for a generated one. A scheme the caller
+// supplies -- an edit, a duplicate -- is kept.
 describe('anytls padding scheme default', () => {
-  it('starts a new inbound from the default scheme', () => {
+  it('starts a new inbound on the core default', () => {
     const made = createInbound(InTypes.AnyTls) as { padding_scheme?: string[] }
-    expect(made.padding_scheme).toEqual(DefaultPaddingScheme)
+    expect(made.padding_scheme).toBeUndefined()
   })
 
   it('keeps a scheme the caller supplied', () => {

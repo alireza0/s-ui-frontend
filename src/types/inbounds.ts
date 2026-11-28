@@ -3,7 +3,6 @@ import { iTls } from "./tls"
 import { Dial } from "./dial"
 import { Transport } from "./transport"
 import RandomUtil from "@/plugins/randomUtil"
-import { DefaultPaddingScheme } from "@/plugins/paddingScheme"
 import { QuicFields } from './httpClient'
 import type { Hysteria2Realm } from './outbounds'
 
@@ -256,7 +255,8 @@ const defaultValues: Record<InType, Inbound> = {
   tuic: <TUIC>{ type: InTypes.TUIC, congestion_control: "cubic", tls_id: 0 },
   hysteria2: <Hysteria2>{ type: InTypes.Hysteria2, tls_id: 0 },
   vless: <VLESS>{ type: InTypes.VLESS, tls_id: 0, transport: {} },
-  anytls: <AnyTls>{ type: InTypes.AnyTls, tls_id: 0, padding_scheme: [...DefaultPaddingScheme] },
+  // No padding_scheme: empty means the core default, which follows the library.
+  anytls: <AnyTls>{ type: InTypes.AnyTls, tls_id: 0 },
   tun: <Tun>{ type: InTypes.Tun, mtu: 9000, stack: 'system', udp_timeout: '5m', auto_route: false },
   redirect: <Redirect>{ type: InTypes.Redirect },
   tproxy: <TProxy>{ type: InTypes.TProxy },

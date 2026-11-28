@@ -63,7 +63,8 @@ describe('generatePaddingScheme', () => {
   })
 
   it('recognizes generated schemes by shape', () => {
-    for (let run = 0; run < 50; run++) {
+    // Enough runs to hit the cap and minimum-width corrections too.
+    for (let run = 0; run < 2000; run++) {
       expect(isGeneratedPaddingScheme(generatePaddingScheme())).toBe(true)
     }
     expect(isGeneratedPaddingScheme(undefined)).toBe(false)
@@ -86,5 +87,13 @@ describe('generatePaddingScheme', () => {
     const fixed = [...DefaultPaddingScheme]
     fixed[1] = '0=40-40'
     expect(paddingSchemeMode(fixed)).toBe('custom')
+    // A range moved past the jitter window keeps the shape but is a hand edit.
+    const widened = [...DefaultPaddingScheme]
+    widened[5] = '5=100-1300'
+    expect(paddingSchemeMode(widened)).toBe('custom')
+    // So is a bound off the generator's 10-step grid.
+    const offGrid = [...DefaultPaddingScheme]
+    offGrid[6] = '6=505-1000'
+    expect(paddingSchemeMode(offGrid)).toBe('custom')
   })
 })
