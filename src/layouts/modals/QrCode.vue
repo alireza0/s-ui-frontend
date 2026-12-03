@@ -108,6 +108,17 @@
                 />
               </v-col>
             </v-row>
+            <v-row>
+              <v-col style="text-align: center;">
+                <v-chip>GHOSTLANE (scan only)</v-chip><br>
+                <QrcodeVue
+                  :value="ghostlane"
+                  :size="size"
+                  :margin="1"
+                  style="border-radius: .8rem; cursor: not-allowed;"
+                />
+              </v-col>
+            </v-row>
           </v-window-item>
           <v-window-item value="link">
             <v-row
@@ -165,6 +176,10 @@ export default {
     // Happ takes the subscription URL as it is, unencoded, after happ://add/.
     happ() {
       return "happ://add/" + this.clientSub + "?format=happ"
+    },
+    // Ghostlane takes the subscription URL the same way and reads the plain links.
+    ghostlane() {
+      return "ghostlane://add/" + this.clientSub
     },
     clientLinks() {
       return this.client.links?? []
