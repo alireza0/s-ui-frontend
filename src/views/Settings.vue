@@ -459,7 +459,11 @@ const setData = (data: PanelSettings) => {
 
 const save = async () => {
   loading.value = true
-  const msg = await HttpUtils.post<{ settings: PanelSettings }>('api/save', { object: 'settings', action: 'set', data: JSON.stringify(settings.value) })
+  // Only what this form changed. Posting the whole form wrote back every value
+  // it was loaded with, so a page left open across a restore -- or in another
+  // tab -- silently undid whatever had changed since (#1374).
+  const changed = FindDiff.changed(settings.value, oldSettings.value)
+  const msg = await HttpUtils.post<{ settings: PanelSettings }>('api/save', { object: 'settings', action: 'set', data: JSON.stringify(changed) })
   if (msg.success) {
     push.success({
       title: i18n.global.t('success'),

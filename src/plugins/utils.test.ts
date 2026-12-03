@@ -139,3 +139,26 @@ describe('FindDiff.deepCompare', () => {
     expect(FindDiff.deepCompare([1, 2], { 0: 1, 1: 2 })).toBe(true)
   })
 })
+
+// The settings form posts only these, so a form loaded before a restore (or open
+// in another tab) cannot write its stale values over newer ones (#1374).
+describe('FindDiff.changed', () => {
+  it('keeps only the entries that differ from what was loaded', () => {
+    const loaded = { webPort: '2095', webCertFile: '', subCustomHeaders: '', subJsonExt: '' }
+    const current = { ...loaded, webCertFile: '/etc/ssl/cert.pem', webPort: '2096' }
+    expect(FindDiff.changed(current, loaded)).toEqual({ webCertFile: '/etc/ssl/cert.pem', webPort: '2096' })
+  })
+
+  it('returns nothing when the form is untouched', () => {
+    const loaded = { a: '1', b: '' }
+    expect(FindDiff.changed({ ...loaded }, loaded)).toEqual({})
+  })
+
+  it('counts a value cleared on purpose as a change', () => {
+    expect(FindDiff.changed({ subCustomHeaders: '' }, { subCustomHeaders: 'X-A: 1' })).toEqual({ subCustomHeaders: '' })
+  })
+
+  it('includes keys the loaded snapshot lacks', () => {
+    expect(FindDiff.changed({ a: '1', b: '2' }, { a: '1' })).toEqual({ b: '2' })
+  })
+})
