@@ -59,6 +59,7 @@
             <v-btn
               color="primary"
               hide-details
+              :disabled="restoreState === 'uploading' || restoreState === 'restarting'"
               @click="restore()"
             >
               {{ $t('main.backup.restore') }}
@@ -80,6 +81,57 @@
             </v-btn>
           </v-col>
         </v-row>
+        <template v-if="restoreState !== 'idle'">
+          <v-divider class="my-3" />
+          <div v-if="restoreState === 'uploading' || restoreState === 'restarting'">
+            <div class="mb-2">
+              {{ $t(restoreState === 'uploading' ? 'main.backup.uploading' : 'main.backup.restarting') }}
+            </div>
+            <v-progress-linear
+              indeterminate
+              color="primary"
+            />
+          </div>
+          <v-alert
+            v-else-if="restoreState === 'timeout'"
+            type="error"
+            variant="tonal"
+            density="compact"
+            :text="$t('main.backup.notBack')"
+          />
+          <template v-else>
+            <v-alert
+              type="success"
+              variant="tonal"
+              density="compact"
+              :text="$t('main.backup.restored')"
+            />
+            <v-alert
+              v-if="tlsCleared.length > 0"
+              class="mt-2"
+              type="warning"
+              variant="tonal"
+              density="compact"
+              :text="$t('main.backup.tlsCleared', { servers: tlsCleared.join(', ') })"
+            />
+            <v-alert
+              v-if="panelMoved"
+              class="mt-2"
+              type="info"
+              variant="tonal"
+              density="compact"
+              :text="$t('main.backup.moved', { url: panelTarget })"
+            />
+          </template>
+          <v-btn
+            v-if="restoreState === 'ready' || restoreState === 'timeout'"
+            class="mt-3"
+            color="primary"
+            :href="panelTarget"
+          >
+            {{ $t('main.backup.openPanel') }}
+          </v-btn>
+        </template>
       </v-card-text>
     </v-card>
   </v-dialog>
@@ -88,6 +140,8 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import HttpUtils from '@/plugins/httputil'
+import { i18n } from '@/locales'
+import { panelURL, waitForPanel, type ImportResult } from '@/plugins/panelRestart'
 
 // The dialog handle the parent owns and this modal closes.
 interface ModalControl {
@@ -104,11 +158,29 @@ const props = defineProps<{
 
 const exclude = ref<string[]>(["stats", "changes"])
 
+// A restore walks through these, and the modal stays open to show them: it used
+// to close at once and reload a second later, before the panel had even begun
+// to restart, so nothing ever said whether the restore worked (#1374).
+type RestoreState = 'idle' | 'uploading' | 'restarting' | 'ready' | 'timeout'
+const restoreState = ref<RestoreState>('idle')
+// Where the panel answers after the restart: this page, or the address the
+// backup's settings describe when they moved it.
+const panelTarget = ref('')
+const panelMoved = ref(false)
+// The servers that lost HTTPS because the backup's certificate files are not
+// usable here.
+const tlsCleared = ref<string[]>([])
+
 watch(() => props.visible, (v) => {
   if (v) {
     exclude.value = ["stats", "changes"]
+    if (restoreState.value !== 'uploading' && restoreState.value !== 'restarting') {
+      restoreState.value = 'idle'
+    }
   }
 })
+
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
 function backup() {
   const excludeOption = exclude.value.length>0 ? '?exclude=' +exclude.value.join(',') : ''
@@ -132,21 +204,54 @@ function restore() {
       const formData = new FormData()
       formData.append('db', dbFile)
 
-      model.value.visible = false
-
-      const uploadMsg = await HttpUtils.post('api/importdb', formData, {
+      restoreState.value = 'uploading'
+      const uploadMsg = await HttpUtils.post<ImportResult>('api/importdb', formData, {
           headers: {
               'Content-Type': 'multipart/form-data',
           },
       })
-
-      if (uploadMsg.success) {
-        await new Promise(resolve => setTimeout(resolve, 1000))
-        location.reload()
+      if (!uploadMsg.success) {
+        // HttpUtils has already shown the server's reason.
+        restoreState.value = 'idle'
+        return
       }
+      await followRestart(uploadMsg.obj)
     }
   })
 
   fileInput.click()
+}
+
+async function followRestart(result: ImportResult | null) {
+  const t = i18n.global.t
+  const cleared = result?.clearedTls ?? []
+  tlsCleared.value = [
+    ...(cleared.includes('webCertFile') ? [t('setting.interface')] : []),
+    ...(cleared.includes('subCertFile') ? [t('setting.sub')] : []),
+  ]
+  panelMoved.value = !!(result?.panelMoved && result.panel)
+  panelTarget.value = panelMoved.value && result?.panel
+    ? panelURL(result.panel, window.location.hostname)
+    : window.location.href
+
+  restoreState.value = 'restarting'
+  // The server restarts three seconds after it answers; probing earlier would
+  // only find the old process still up.
+  await sleep(4000)
+  if (new URL(panelTarget.value).origin === window.location.origin) {
+    if (!await waitForPanel(panelTarget.value)) {
+      restoreState.value = 'timeout'
+      return
+    }
+  } else {
+    // A new origin cannot be probed from this page, so give the restart time.
+    await sleep(3000)
+  }
+  restoreState.value = 'ready'
+  // Nothing to read: carry on to the panel, which asks for a login, since the
+  // session secret came with the backup.
+  if (!panelMoved.value && tlsCleared.value.length === 0) {
+    window.location.replace(panelTarget.value)
+  }
 }
 </script>

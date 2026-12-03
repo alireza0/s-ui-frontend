@@ -103,6 +103,13 @@ export default {
       exclStats: "Loại trừ các biểu đồ",
       exclChanges: "Loại trừ các thay đổi",
       sbConfig: "Tải xuống cấu hình Sing-Box",
+      uploading: "Đang tải lên và kiểm tra bản sao lưu…",
+      restarting: "Đã khôi phục bản sao lưu. Đang chờ bảng điều khiển khởi động lại…",
+      restored: "Bảng điều khiển đã hoạt động trở lại. Hãy đăng nhập bằng tài khoản quản trị trong bản sao lưu.",
+      tlsCleared: "Không thể tải các tệp chứng chỉ trong bản sao lưu trên máy chủ này, vì vậy HTTPS đã tắt cho: {servers}. Hãy đặt đường dẫn chứng chỉ mới trong Cài đặt.",
+      moved: "Cài đặt trong bản sao lưu chuyển bảng điều khiển sang {url}",
+      openPanel: "Mở bảng điều khiển",
+      notBack: "Bảng điều khiển không khởi động lại trong vòng một phút. Kiểm tra nhật ký dịch vụ bằng lệnh: s-ui log",
     },
     stats: {
       title: "Sử dụng và số lượng",

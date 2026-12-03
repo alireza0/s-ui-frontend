@@ -103,6 +103,13 @@ export default {
       exclStats: "Exclude graphs",
       exclChanges: "Exclude changes",
       sbConfig: "Download Sing-Box Config",
+      uploading: "Uploading and checking the backup…",
+      restarting: "Backup restored. Waiting for the panel to restart…",
+      restored: "The panel is back. Sign in with an admin account from the backup.",
+      tlsCleared: "The backup's certificate files cannot be loaded on this server, so HTTPS is off for: {servers}. Set new certificate paths in Settings.",
+      moved: "The backup's settings move the panel to {url}",
+      openPanel: "Open panel",
+      notBack: "The panel did not come back within a minute. Check the service log with: s-ui log",
     },
     stats: {
       title: "Usage & Counts",

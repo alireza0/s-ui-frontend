@@ -103,6 +103,13 @@ export default {
       exclStats: "排除圖表記錄",
       exclChanges: "排除異動記錄",
       sbConfig: "下載 Sing-Box 設定檔",
+      uploading: "正在上傳並檢查備份…",
+      restarting: "備份已還原，正在等待面板重新啟動…",
+      restored: "面板已恢復運作。請使用備份中的管理員帳號登入。",
+      tlsCleared: "備份中的憑證檔案無法在此伺服器上載入，因此已為以下項目關閉 HTTPS：{servers}。請在設定中填寫新的憑證路徑。",
+      moved: "備份中的設定將面板位址改為 {url}",
+      openPanel: "開啟面板",
+      notBack: "面板未能在一分鐘內恢復。請使用以下指令查看服務日誌：s-ui log",
     },
     stats: {
       title: "使用量與統計",
