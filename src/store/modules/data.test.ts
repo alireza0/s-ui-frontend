@@ -167,3 +167,38 @@ describe('checkBulkClientNames', () => {
     expect(Data().checkBulkClientNames(['carol', 'dave'])).toBe(false)
   })
 })
+
+// A config save names the config its page was loaded with, so the server can
+// refuse one from a stale page instead of letting it overwrite newer rules.
+describe('save and the config stamp', () => {
+  it('keeps the stamp that came with the config', () => {
+    const store = Data()
+    store.setNewData({ config: {}, configStamp: 'abc' } as unknown as LoadedData)
+    expect(store.configStamp).toBe('abc')
+    // A poll without the config leaves it alone.
+    store.setNewData({} as LoadedData)
+    expect(store.configStamp).toBe('abc')
+  })
+
+  it('sends the stamp with a config save, and only then', async () => {
+    const { default: HttpUtils } = await import('@/plugins/httputil')
+    const post = vi.spyOn(HttpUtils, 'post').mockResolvedValue({ success: true, msg: '', obj: {} })
+    const store = Data()
+    store.configStamp = 'abc'
+    await store.save('config', 'set', {})
+    expect(post.mock.calls[0][1]).toMatchObject({ object: 'config', configBase: 'abc' })
+    await store.save('inbounds', 'new', {})
+    expect((post.mock.calls[1][1] as Record<string, unknown>).configBase).toBeUndefined()
+    post.mockRestore()
+  })
+
+  it('fetches everything on the next poll after a refused config save', async () => {
+    const { default: HttpUtils } = await import('@/plugins/httputil')
+    const post = vi.spyOn(HttpUtils, 'post').mockResolvedValue({ success: false, msg: 'stale', obj: {} })
+    const store = Data()
+    store.lastLoad = 123
+    expect(await store.save('config', 'set', {})).toBe(false)
+    expect(store.lastLoad).toBe(0)
+    post.mockRestore()
+  })
+})
