@@ -224,6 +224,8 @@ export default {
     sslKey: "مسیر فایل کلید",
     sslCert: "مسیر فایل گواهی",
     webUri: "آدرس نهایی پنل",
+    trustedProxies: "پروکسی‌های مورد اعتماد",
+    trustedProxiesHint: "ریورس پروکسی‌هایی که هدرهای X-Forwarded-For و X-Forwarded-Proto آن‌ها پذیرفته می‌شود: آی‌پی یا رنج CIDR، جدا شده با کاما؛ خالی = هیچ‌کدام. پس از ری‌استارت پنل اعمال می‌شود",
     sessionAge: "بیشینه زمان لاگین ماندن",
     trafficAge: "بیشینه زمان ذخیره ترافیک",
     statsBucketSeconds: "بازهٔ نمونه‌برداری ترافیک",

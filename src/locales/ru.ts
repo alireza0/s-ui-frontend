@@ -224,6 +224,8 @@ export default {
     sslKey: "Путь к SSL ключу",
     sslCert: "Путь к SSL сертификату",
     webUri: "URI панели",
+    trustedProxies: "Доверенные прокси",
+    trustedProxiesHint: "Обратные прокси, чьим заголовкам X-Forwarded-For / X-Forwarded-Proto доверяют: IP или диапазоны CIDR через запятую; пусто = никому. Применяется после перезапуска панели",
     sessionAge: "Максимальная длительность сессии",
     trafficAge: "Максимальная длительность трафика",
     statsBucketSeconds: "Интервал выборки трафика",

@@ -224,6 +224,8 @@ export default {
     sslKey: "SSL 密钥 (Key) 路径",
     sslCert: "SSL 证书 (cert) 路径",
     webUri: "面板 URI",
+    trustedProxies: "受信代理",
+    trustedProxiesHint: "信任其 X-Forwarded-For / X-Forwarded-Proto 头的反向代理：IP 或 CIDR 网段，以逗号分隔；留空 = 不信任任何代理。重启面板后生效",
     sessionAge: "会话超时时限",
     trafficAge: "流量过期时限",
     statsBucketSeconds: "流量采样间隔",
