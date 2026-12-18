@@ -444,6 +444,10 @@ type TextField = typeof textFields[number]
 // when the config already holds any of it.
 const mutualFields = ['client_certificate', 'client_certificate_path', 'client_key', 'client_key_path'] as const
 
+// The material a server can hold a client's certificate up to. A server that
+// has any of it is authenticating its clients, stated policy or not.
+const clientTrustFields = ['client_certificate', 'client_certificate_path', 'peer_fingerprint'] as const
+
 // The endpoint that owns the TLS block. OpenVPN defines its own TLS options,
 // so they sit on the endpoint rather than in a panel TLS config.
 interface TlsHolder {
@@ -548,7 +552,8 @@ export default {
       return this.tls.verify_client_certificate != 'none'
     },
     verifyClientCertificate: {
-      get(): string { return this.tls.verify_client_certificate ?? 'none' },
+      // An unset policy is shown the way sing-box reads it.
+      get(): string { return this.tls.verify_client_certificate ?? 'require' },
       set(v: string) {
         this.tls.verify_client_certificate = <OpenVpnTls['verify_client_certificate']>v
         if (v == 'none') {
@@ -637,8 +642,12 @@ export default {
     this.usePath = textFields.some(f => tls[f] != undefined) || tls.control_wrap?.key != undefined ? 1 : 0
     // sing-box reads an unset verify_client_certificate as "require", so a
     // server left alone would demand client certificates and then fail for
-    // want of a CA to check them against. The panel makes the choice explicit.
-    if (this.isServer && tls.verify_client_certificate == undefined) {
+    // want of a CA to check them against. The panel makes the choice explicit,
+    // though for that kind of server alone: with a client CA or a pinned
+    // fingerprint the server already runs as "require", and merely opening
+    // it must not switch that off. Migration 1.6.1 makes the same cut.
+    if (this.isServer && tls.verify_client_certificate == undefined &&
+        !clientTrustFields.some(f => tls[f]?.length)) {
       tls.verify_client_certificate = 'none'
     }
   },
