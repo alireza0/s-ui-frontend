@@ -297,6 +297,11 @@ const clone = async (id: number) => {
     id: 0,
     tag: newTag,
     listen_port: RandomUtil.randomIntRange(10000, 60000),
+    // An inbound's clients live on the client rows, so the copy starts with
+    // none. With no users a mixed, socks or http inbound lets everybody in,
+    // and shadowsocks and snell accept the copied key alone. Keep the clone
+    // switched off until the operator has assigned clients and turns it on.
+    enable: false,
   })
   await Data().save("inbounds", "new", newInbound)
   cloneLoading.value = false
