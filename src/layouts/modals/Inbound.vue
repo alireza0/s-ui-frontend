@@ -399,6 +399,8 @@ export default {
       const prevConfig = noListen
         ? { id: this.inbound.id, tag: tag }
         : { id: this.inbound.id, tag: tag, listen: this.inbound.listen?? "::", listen_port: this.inbound.listen_port }
+      // The switch is not part of the type: a disabled inbound stays disabled
+      if (this.inbound.enable !== undefined) Object.assign(prevConfig, { enable: this.inbound.enable })
       this.inbound = createInbound(this.inbound.type, prevConfig)
       if (this.HasInData.includes(this.inbound.type)){
         this.inbound.addrs = []
