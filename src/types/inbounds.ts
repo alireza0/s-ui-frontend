@@ -289,3 +289,26 @@ export function createInbound<T extends Inbound>(type: InType,json?: Partial<T>)
   generateSecrets(defaultObject)
   return defaultObject
 }
+
+// A clone is a new inbound on a new port. Client links are built from addrs, so
+// an entry that still pointed at the source's listen port would send clients to
+// the original inbound. Entries on another port (a CDN on 443, say) were set up
+// that way on purpose and are kept.
+export function cloneInbound(source: Inbound, tag: string, listenPort: number): Inbound {
+  const copy = createInbound(source.type, {
+    ...source,
+    id: 0,
+    tag,
+    listen_port: listenPort,
+    // An inbound's clients live on the client rows, so the copy starts with
+    // none. With no users a mixed, socks or http inbound lets everybody in,
+    // and shadowsocks and snell accept the copied key alone. Keep the clone
+    // switched off until the operator has assigned clients and turns it on.
+    enable: false,
+  })
+  if (copy.addrs) {
+    copy.addrs = copy.addrs.map(addr =>
+      addr.server_port === source.listen_port ? { ...addr, server_port: listenPort } : addr)
+  }
+  return copy
+}
