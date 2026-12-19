@@ -231,6 +231,37 @@
               />
             </v-col>
           </v-row>
+          <v-row>
+            <v-col
+              cols="12"
+              sm="6"
+              md="4"
+            >
+              <v-switch
+                v-model="changesLog"
+                v-tooltip:top="$t('setting.changesLogHint')"
+                color="primary"
+                :label="$t('setting.changesLog')"
+                hide-details
+              />
+            </v-col>
+            <v-col
+              cols="12"
+              sm="6"
+              md="4"
+            >
+              <v-text-field
+                v-model.number="changesAge"
+                v-tooltip:top="$t('setting.changesAgeHint')"
+                type="number"
+                min="0"
+                :disabled="!changesLog"
+                :label="$t('setting.changesAge')"
+                :suffix="$t('date.d')"
+                hide-details
+              />
+            </v-col>
+          </v-row>
         </v-window-item>
 
         <v-window-item value="t2">
@@ -446,6 +477,8 @@ const settings = ref({
   subClashSprtAll: "false",
   subClashUdp: "false",
   globalReset: "",
+  changesLog: "true",
+  changesAge: "0",
 })
 
 // The panel settings, exactly as the block above spells them out.
@@ -570,6 +603,16 @@ const sessionMaxAge = computed({
 const trafficAge = computed({
   get: () => { return settings.value.trafficAge.length>0 ? parseInt(settings.value.trafficAge) : 0 },
   set: (v:number) => { settings.value.trafficAge = v>0 ? v.toString() : "0" }
+})
+
+const changesLog = computed({
+  get: () => { return settings.value.changesLog != "false" },
+  set: (v:boolean) => { settings.value.changesLog = v ? "true" : "false" }
+})
+
+const changesAge = computed({
+  get: () => { return settings.value.changesAge?.length>0 ? parseInt(settings.value.changesAge) : 0 },
+  set: (v:number) => { settings.value.changesAge = v>0 ? Math.floor(v).toString() : "0" }
 })
 
 const statsBucketSeconds = computed({

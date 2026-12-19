@@ -76,6 +76,54 @@
               <v-icon />
             </v-btn>
           </v-col>
+          <v-col
+            cols="auto"
+            align="center"
+            justify="center"
+          >
+            <v-menu
+              v-model="delOverlay"
+              :close-on-content-click="false"
+              location="top center"
+            >
+              <template #activator="{ props }">
+                <v-btn
+                  :aria-label="$t('admin.delChanges')"
+                  :title="$t('admin.delChanges')"
+                  icon="mdi-delete-sweep"
+                  color="error"
+                  variant="tonal"
+                  :loading="loading"
+                  v-bind="props"
+                >
+                  <v-icon />
+                </v-btn>
+              </template>
+              <v-card
+                :title="$t('admin.delChanges')"
+                rounded="lg"
+              >
+                <v-divider />
+                <v-card-text>{{ $t('confirm') }}</v-card-text>
+                <v-card-actions>
+                  <v-btn
+                    color="error"
+                    variant="outlined"
+                    @click="delChanges"
+                  >
+                    {{ $t('yes') }}
+                  </v-btn>
+                  <v-btn
+                    color="success"
+                    variant="outlined"
+                    @click="delOverlay = false"
+                  >
+                    {{ $t('no') }}
+                  </v-btn>
+                </v-card-actions>
+              </v-card>
+            </v-menu>
+          </v-col>
         </v-row>
         <v-data-table
           :headers="changesHeaders"
@@ -155,6 +203,7 @@ export default {
       user: '',
       key: '',
       chngCount: 10,
+      delOverlay: false,
       expanded: [],
       changesHeaders: [
         { title: 'ID', key: 'id' },
@@ -198,7 +247,16 @@ export default {
         this.loading = false
       }
     },
-    dateFormatted(dt: number): string {
+    async delChanges() {
+      this.delOverlay = false
+      this.loading = true
+      const response = await HttpUtils.post('api/delChanges', null)
+      this.loading = false
+      if (response.success) {
+        this.loadData()
+      }
+    },
+        dateFormatted(dt: number): string {
       const date = new Date(dt*1000)
       return date.toLocaleString(this.locale)
     },
