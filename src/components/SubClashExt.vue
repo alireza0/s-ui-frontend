@@ -1,122 +1,134 @@
 <template>
   <Editor
     v-model="enableEditor"
-    :data="model.subClashExt"
+    :data="activeTemplate"
     :visible="enableEditor"
-    :title="$t('editor') + ' - ' + $t('setting.clashSub')"
+    :title="editorTitle"
     @close="enableEditor = false"
     @save="saveEditor"
   />
   <v-card>
-    <v-row>
-      <v-col
-        v-if="optionMixed"
-        cols="12"
-        sm="6"
-        md="3"
-        lg="2"
-      >
-        <v-text-field
-          v-model.number="mixedPort"
-          type="number"
-          min="1"
-          max="65535"
-          :label="$t('setting.mixedPort')"
-          hide-details
-        />
-      </v-col>
-      <v-col
-        v-if="optionMixed"
-        cols="12"
-        sm="6"
-        md="3"
-        lg="2"
-      >
-        <v-switch
-          v-model="allowLan"
-          color="primary"
-          :label="$t('types.ts.allowLanAccess')"
-          hide-details
-        />
-      </v-col>
-    </v-row>
-    <v-row>
-      <v-col
-        v-if="optionExt"
-        cols="12"
-        sm="6"
-        md="3"
-        lg="2"
-      >
-        <v-text-field
-          v-model="externalController"
-          :label="$t('basic.exp.extController')"
-          hide-details
-        />
-      </v-col>
-      <v-col
-        v-if="optionLog"
-        cols="12"
-        sm="6"
-        md="3"
-        lg="2"
-      >
-        <v-select
-          v-model="logLevel"
-          :items="['debug', 'info', 'warning', 'error']"
-          :label="$t('basic.log.title') + ' - ' + $t('basic.log.level')"
-          hide-details
-        />
-      </v-col>
-    </v-row>
-    <v-row>
-      <v-col
-        v-if="optionTun"
-        cols="12"
-        sm="6"
-        md="3"
-        lg="2"
-      >
-        <v-switch
-          v-model="tun"
-          color="primary"
-          :label="$t('setting.tun')"
-          hide-details
-        />
-      </v-col>
-      <v-col
-        v-if="optionDns"
-        cols="12"
-        sm="6"
-        md="3"
-        lg="2"
-      >
-        <v-switch
-          v-model="dns"
-          color="primary"
-          :label="$t('pages.dns')"
-          hide-details
-        />
-      </v-col>
-    </v-row>
-    <v-row v-if="optionRules">
-      <v-col
-        cols="12"
-        sm="12"
-        md="6"
-        lg="4"
-      >
-        <v-select
-          v-model="rules"
-          :items="rulesIP"
-          chips
-          closable-chips
-          multiple
-          hide-details
-          :label="$t('pages.rules')"
-        />
-      </v-col>
-    </v-row>
+    <SubTemplateScope
+      v-model="selectedGroup"
+      :groups="knownGroups"
+      :configured-groups="configuredGroups"
+      :has-default-template="(model.subClashExt ?? '').trim().length > 0"
+      :invalid-raw="parsedGroupTemplates.invalid"
+      @add-group="onAddGroup"
+      @copy-default="copyFromDefault"
+      @remove-override="removeGroupOverride"
+    />
+    <div v-if="!isInheritedGroup">
+      <v-row>
+        <v-col
+          v-if="optionMixed"
+          cols="12"
+          sm="6"
+          md="3"
+          lg="2"
+        >
+          <v-text-field
+            v-model.number="mixedPort"
+            type="number"
+            min="1"
+            max="65535"
+            :label="$t('setting.mixedPort')"
+            hide-details
+          />
+        </v-col>
+        <v-col
+          v-if="optionMixed"
+          cols="12"
+          sm="6"
+          md="3"
+          lg="2"
+        >
+          <v-switch
+            v-model="allowLan"
+            color="primary"
+            :label="$t('types.ts.allowLanAccess')"
+            hide-details
+          />
+        </v-col>
+      </v-row>
+      <v-row>
+        <v-col
+          v-if="optionExt"
+          cols="12"
+          sm="6"
+          md="3"
+          lg="2"
+        >
+          <v-text-field
+            v-model="externalController"
+            :label="$t('basic.exp.extController')"
+            hide-details
+          />
+        </v-col>
+        <v-col
+          v-if="optionLog"
+          cols="12"
+          sm="6"
+          md="3"
+          lg="2"
+        >
+          <v-select
+            v-model="logLevel"
+            :items="['debug', 'info', 'warning', 'error']"
+            :label="$t('basic.log.title') + ' - ' + $t('basic.log.level')"
+            hide-details
+          />
+        </v-col>
+      </v-row>
+      <v-row>
+        <v-col
+          v-if="optionTun"
+          cols="12"
+          sm="6"
+          md="3"
+          lg="2"
+        >
+          <v-switch
+            v-model="tun"
+            color="primary"
+            :label="$t('setting.tun')"
+            hide-details
+          />
+        </v-col>
+        <v-col
+          v-if="optionDns"
+          cols="12"
+          sm="6"
+          md="3"
+          lg="2"
+        >
+          <v-switch
+            v-model="dns"
+            color="primary"
+            :label="$t('pages.dns')"
+            hide-details
+          />
+        </v-col>
+      </v-row>
+      <v-row v-if="optionRules">
+        <v-col
+          cols="12"
+          sm="12"
+          md="6"
+          lg="4"
+        >
+          <v-select
+            v-model="rules"
+            :items="rulesIP"
+            chips
+            closable-chips
+            multiple
+            hide-details
+            :label="$t('pages.rules')"
+          />
+        </v-col>
+      </v-row>
+    </div>
     <v-row>
       <v-col
         cols="12"
@@ -168,6 +180,7 @@
         {{ $t('editor') }}
       </v-btn>
       <v-menu
+        v-if="!isInheritedGroup"
         v-model="menu"
         :close-on-content-click="false"
         location="start"
@@ -242,13 +255,23 @@
 import { computed, ref } from 'vue'
 import { push } from 'notivue'
 import Editor from './Editor.vue'
+import SubTemplateScope from './SubTemplateScope.vue'
 import yaml from 'yaml'
 import { i18n } from '@/locales'
+import Data from '@/store/modules/data'
+import {
+  collectKnownGroups,
+  getGroupTemplate,
+  hasGroupTemplate,
+  parseGroupTemplates,
+  setGroupTemplate,
+} from '@/plugins/subTemplateGroups'
 
 // Only the settings rows this form touches. The parent owns the whole
 // settings object and keeps the rest of it.
 interface ClashSettings {
   subClashExt: string
+  subClashExtGroups?: string
   subClashNoDefGrp: string
   subClashSprtAll: string
   subClashUdp: string
@@ -265,6 +288,42 @@ const model = defineModel<ClashSettings>('settings', { required: true })
 
 const enableEditor = ref(false)
 const menu = ref(false)
+const selectedGroup = ref('')
+const addedGroups = ref<string[]>([])
+
+const parsedGroupTemplates = computed(() => parseGroupTemplates(model.value.subClashExtGroups))
+const configuredGroups = computed(() => Object.keys(parsedGroupTemplates.value.map).sort())
+const knownGroups = computed(() =>
+  collectKnownGroups(Data().clients, parsedGroupTemplates.value.map, addedGroups.value),
+)
+const isInheritedGroup = computed(() => {
+  const group = selectedGroup.value.trim()
+  return group !== '' && !hasGroupTemplate(parsedGroupTemplates.value.map, group)
+})
+
+const activeTemplate = computed({
+  get: (): string => {
+    const group = selectedGroup.value.trim()
+    if (group === '') {
+      return model.value.subClashExt ?? ''
+    }
+    return getGroupTemplate(parsedGroupTemplates.value.map, group)
+  },
+  set: (value: string) => {
+    const group = selectedGroup.value.trim()
+    if (group === '') {
+      model.value.subClashExt = value
+      return
+    }
+    model.value.subClashExtGroups = setGroupTemplate(model.value.subClashExtGroups, group, value)
+  },
+})
+
+const editorTitle = computed(() => {
+  const base = `${i18n.global.t('editor')} - ${i18n.global.t('setting.clashSub')}`
+  const group = selectedGroup.value.trim()
+  return group === '' ? base : `${base} (${group})`
+})
 
 const defaultConfig = {
   "mixed-port": 7890,
@@ -318,13 +377,17 @@ const rulesIP = [
 const metaJson = computed({
   get: (): MetaJson => {
     try {
-      return yaml.parse(model.value.subClashExt)??{}
+      const parsed = yaml.parse(activeTemplate.value)
+      if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return {}
+      }
+      return parsed as MetaJson
     } catch {
       return {}
     }
   },
   set: (v:MetaJson) => {
-    model.value.subClashExt = Object.keys(v).length==0 ? "" : yaml.stringify(v)
+    activeTemplate.value = Object.keys(v).length==0 ? "" : yaml.stringify(v)
   },
 })
 
@@ -421,22 +484,44 @@ const subClashUdp = computed({
   set: (v:boolean) => { model.value.subClashUdp = v ? "true" : "false" },
 })
 
+function onAddGroup(group: string) {
+  if (!addedGroups.value.includes(group)) {
+    addedGroups.value = [...addedGroups.value, group]
+  }
+}
+
+function copyFromDefault() {
+  const group = selectedGroup.value.trim()
+  if (group === '') return
+  const fallback = (model.value.subClashExt ?? '').trim()
+  if (fallback === '') return
+  activeTemplate.value = model.value.subClashExt
+}
+
+function removeGroupOverride(group: string) {
+  model.value.subClashExtGroups = setGroupTemplate(model.value.subClashExtGroups, group, '')
+}
+
 function openEditor() {
   enableEditor.value = true
 }
 
 function saveEditor(data:string) {
-  try {
-    const result = yaml.parse(data)
-    if (typeof result != 'object' || Array.isArray(result)) throw new Error()
-  } catch {
-    push.error({
-      message: i18n.global.t('failed') + ": " + i18n.global.t('error.invalidData'),
-      duration: 5000,
-    })
-    return
+  if (data.trim() !== '') {
+    try {
+      const result = yaml.parse(data)
+      if (result === null || typeof result !== 'object' || Array.isArray(result)) {
+        throw new Error()
+      }
+    } catch {
+      push.error({
+        message: i18n.global.t('failed') + ": " + i18n.global.t('error.invalidData'),
+        duration: 5000,
+      })
+      return
+    }
   }
-  model.value.subClashExt = data
+  activeTemplate.value = data.trim() === '' ? '' : data
   enableEditor.value = false
 }
 

@@ -1,197 +1,37 @@
 <template>
   <Editor
     v-model="enableEditor"
-    :data="settings.subJsonExt"
+    :data="activeTemplate"
     :visible="enableEditor"
-    :title="$t('editor') + ' - ' + $t('setting.jsonSub')"
+    :title="editorTitle"
     @close="enableEditor = false"
     @save="saveEditor"
   />
   <v-card>
-    <v-row>
-      <v-col
-        cols="12"
-        sm="6"
-        md="3"
-      >
-        <v-select
-          v-model="selectedDefaultRules"
-          :items="defaultRuleItems"
-          :label="$t('setting.defaultRules')"
-          multiple
-          chips
-          hide-details
-        />
-      </v-col>
-      <v-col
-        cols="12"
-        sm="6"
-        md="3"
-        lg="2"
-      >
-        <v-select
-          v-model="routeFinal"
-          :items="[{ title: 'Proxy', value: 'proxy' }, { title: 'Direct', value: 'direct' }]"
-          :label="$t('setting.routeFinal')"
-          clearable
-          hide-details
-        />
-      </v-col>
-    </v-row>
-    <v-row>
-      <v-col
-        cols="12"
-        sm="6"
-        md="3"
-      >
-        <v-select
-          v-model="ruleToProxy"
-          :items="geoOptions"
-          :label="$t('setting.toProxy')"
-          multiple
-          chips
-          hide-details
-        />
-      </v-col>
-      <v-col
-        cols="12"
-        sm="6"
-        md="3"
-      >
-        <v-select
-          v-model="ruleToDirect"
-          :items="geoOptions"
-          :label="$t('setting.toDirect')"
-          multiple
-          chips
-          hide-details
-        />
-      </v-col>
-      <v-col
-        cols="12"
-        sm="6"
-        md="3"
-      >
-        <v-select
-          v-model="ruleToBlock"
-          :items="geoOptions"
-          :label="$t('setting.toBlock')"
-          multiple
-          chips
-          hide-details
-        />
-      </v-col>
-    </v-row>
-    <v-row v-if="enableLog">
-      <v-col
-        cols="12"
-        sm="6"
-        md="3"
-        lg="2"
-      >
-        <v-select
-          v-model="subJsonExt.log!.level"
-          hide-details
-          :label="$t('basic.log.level')"
-          :items="levels"
-        />
-      </v-col>
-      <v-col
-        cols="12"
-        sm="6"
-        md="3"
-        lg="2"
-      >
-        <v-switch
-          v-model="subJsonExt.log!.timestamp"
-          color="primary"
-          :label="$t('setting.timestamp')"
-          hide-details
-        />
-      </v-col>
-    </v-row>
-    <v-row v-if="enableDns">
-      <v-col
-        cols="12"
-        sm="6"
-        md="3"
-        lg="2"
-      >
-        <v-select
-          v-model="subJsonExt.dns!.final"
-          hide-details
-          :label="$t('dns.final')"
-          :items="dnsTags"
-        />
-      </v-col>
-      <v-col
-        cols="12"
-        sm="6"
-        md="3"
-        lg="2"
-      >
-        <SimpleDNS
-          :data="proxyDns"
-          :label="$t('setting.globalDns')"
-        />
-      </v-col>
-      <v-col
-        cols="12"
-        sm="6"
-        md="3"
-        lg="2"
-      >
-        <SimpleDNS
-          :data="directDns"
-          :label="$t('setting.directDns')"
-        />
-      </v-col>
-    </v-row>
-    <v-row v-if="enableDns">
-      <v-col
-        cols="12"
-        sm="6"
-        md="3"
-        lg="2"
-      >
-        <v-select
-          v-model="subJsonExt.default_domain_resolver"
-          hide-details
-          :label="$t('basic.routing.defaultDns')"
-          :items="dnsTags"
-          clearable
-          @click:clear="delete subJsonExt.default_domain_resolver"
-        />
-      </v-col>
-      <v-col
-        cols="12"
-        sm="6"
-        md="3"
-      >
-        <v-select
-          v-model="dnsToDirect"
-          :items="geositeOptions"
-          :label="$t('setting.toDirectDns')"
-          multiple
-          chips
-          hide-details
-        />
-      </v-col>
-    </v-row>
-    <template v-if="enableInb">
+    <SubTemplateScope
+      v-model="selectedGroup"
+      :groups="knownGroups"
+      :configured-groups="configuredGroups"
+      :has-default-template="(settings.subJsonExt ?? '').trim().length > 0"
+      :invalid-raw="parsedGroupTemplates.invalid"
+      @add-group="onAddGroup"
+      @copy-default="copyFromDefault"
+      @remove-override="removeGroupOverride"
+    />
+    <div v-if="!isInheritedGroup">
       <v-row>
         <v-col
           cols="12"
           sm="6"
           md="3"
         >
-          <v-combobox
-            v-model="inbounds[0].address"
-            :items="defaultInb[0].address"
-            chips
+          <v-select
+            v-model="selectedDefaultRules"
+            :items="defaultRuleItems"
+            :label="$t('setting.defaultRules')"
             multiple
+            chips
             hide-details
-            :label="$t('in.addr')"
           />
         </v-col>
         <v-col
@@ -200,11 +40,12 @@
           md="3"
           lg="2"
         >
-          <v-text-field
-            v-model.number="inbounds[0].mtu"
-            type="number"
+          <v-select
+            v-model="routeFinal"
+            :items="[{ title: 'Proxy', value: 'proxy' }, { title: 'Direct', value: 'direct' }]"
+            :label="$t('setting.routeFinal')"
+            clearable
             hide-details
-            label="MTU"
           />
         </v-col>
       </v-row>
@@ -214,13 +55,56 @@
           sm="6"
           md="3"
         >
-          <v-combobox
-            v-model="inbounds[0].exclude_package"
-            :items="['ir.mci.ecareapp','com.myirancell']"
-            chips
+          <v-select
+            v-model="ruleToProxy"
+            :items="geoOptions"
+            :label="$t('setting.toProxy')"
             multiple
+            chips
             hide-details
-            :label="$t('setting.excludePkg')"
+          />
+        </v-col>
+        <v-col
+          cols="12"
+          sm="6"
+          md="3"
+        >
+          <v-select
+            v-model="ruleToDirect"
+            :items="geoOptions"
+            :label="$t('setting.toDirect')"
+            multiple
+            chips
+            hide-details
+          />
+        </v-col>
+        <v-col
+          cols="12"
+          sm="6"
+          md="3"
+        >
+          <v-select
+            v-model="ruleToBlock"
+            :items="geoOptions"
+            :label="$t('setting.toBlock')"
+            multiple
+            chips
+            hide-details
+          />
+        </v-col>
+      </v-row>
+      <v-row v-if="enableLog">
+        <v-col
+          cols="12"
+          sm="6"
+          md="3"
+          lg="2"
+        >
+          <v-select
+            v-model="subJsonExt.log!.level"
+            hide-details
+            :label="$t('basic.log.level')"
+            :items="levels"
           />
         </v-col>
         <v-col
@@ -230,14 +114,142 @@
           lg="2"
         >
           <v-switch
-            v-model="platformProxy"
-            hide-details
+            v-model="subJsonExt.log!.timestamp"
             color="primary"
-            label="Platform HTTP proxy"
+            :label="$t('setting.timestamp')"
+            hide-details
           />
         </v-col>
       </v-row>
-    </template>
+      <v-row v-if="enableDns">
+        <v-col
+          cols="12"
+          sm="6"
+          md="3"
+          lg="2"
+        >
+          <v-select
+            v-model="subJsonExt.dns!.final"
+            hide-details
+            :label="$t('dns.final')"
+            :items="dnsTags"
+          />
+        </v-col>
+        <v-col
+          cols="12"
+          sm="6"
+          md="3"
+          lg="2"
+        >
+          <SimpleDNS
+            :data="proxyDns"
+            :label="$t('setting.globalDns')"
+          />
+        </v-col>
+        <v-col
+          cols="12"
+          sm="6"
+          md="3"
+          lg="2"
+        >
+          <SimpleDNS
+            :data="directDns"
+            :label="$t('setting.directDns')"
+          />
+        </v-col>
+      </v-row>
+      <v-row v-if="enableDns">
+        <v-col
+          cols="12"
+          sm="6"
+          md="3"
+          lg="2"
+        >
+          <v-select
+            v-model="subJsonExt.default_domain_resolver"
+            hide-details
+            :label="$t('basic.routing.defaultDns')"
+            :items="dnsTags"
+            clearable
+            @click:clear="delete subJsonExt.default_domain_resolver"
+          />
+        </v-col>
+        <v-col
+          cols="12"
+          sm="6"
+          md="3"
+        >
+          <v-select
+            v-model="dnsToDirect"
+            :items="geositeOptions"
+            :label="$t('setting.toDirectDns')"
+            multiple
+            chips
+            hide-details
+          />
+        </v-col>
+      </v-row>
+      <template v-if="enableInb">
+        <v-row>
+          <v-col
+            cols="12"
+            sm="6"
+            md="3"
+          >
+            <v-combobox
+              v-model="inbounds[0].address"
+              :items="defaultInb[0].address"
+              chips
+              multiple
+              hide-details
+              :label="$t('in.addr')"
+            />
+          </v-col>
+          <v-col
+            cols="12"
+            sm="6"
+            md="3"
+            lg="2"
+          >
+            <v-text-field
+              v-model.number="inbounds[0].mtu"
+              type="number"
+              hide-details
+              label="MTU"
+            />
+          </v-col>
+        </v-row>
+        <v-row>
+          <v-col
+            cols="12"
+            sm="6"
+            md="3"
+          >
+            <v-combobox
+              v-model="inbounds[0].exclude_package"
+              :items="['ir.mci.ecareapp','com.myirancell']"
+              chips
+              multiple
+              hide-details
+              :label="$t('setting.excludePkg')"
+            />
+          </v-col>
+          <v-col
+            cols="12"
+            sm="6"
+            md="3"
+            lg="2"
+          >
+            <v-switch
+              v-model="platformProxy"
+              hide-details
+              color="primary"
+              label="Platform HTTP proxy"
+            />
+          </v-col>
+        </v-row>
+      </template>
+    </div>
     <v-card-actions>
       <v-spacer />
       <v-btn
@@ -248,6 +260,7 @@
         {{ $t('editor') }}
       </v-btn>
       <v-menu
+        v-if="!isInheritedGroup"
         v-model="menu"
         :close-on-content-click="false"
         location="start"
@@ -306,14 +319,24 @@
 import { PropType } from 'vue'
 import Editor from './Editor.vue'
 import SimpleDNS from './SimpleDNS.vue'
+import SubTemplateScope from './SubTemplateScope.vue'
 import { push } from 'notivue'
 import { i18n } from '@/locales'
+import Data from '@/store/modules/data'
 import { geoCatalog, geoList, geositeList } from '@/plugins/rulesetCatalog'
 import { RuleCategory, categoryRuleSets, normalizeRouteRules, setCategoryRuleSets, sortRouteRules } from '@/plugins/subJsonRules'
+import {
+  collectKnownGroups,
+  getGroupTemplate,
+  hasGroupTemplate,
+  parseGroupTemplates,
+  setGroupTemplate,
+} from '@/plugins/subTemplateGroups'
 
-// The one setting this form reads and writes, as a string of sing-box JSON.
+// The settings this form reads and writes, as sing-box JSON strings.
 interface Settings {
   subJsonExt: string
+  subJsonExtGroups?: string
 }
 
 // The config below is user-supplied sing-box JSON and carries far more than the
@@ -411,7 +434,7 @@ interface SubJson {
 }
 
 export default {
-  components: { Editor, SimpleDNS },
+  components: { Editor, SimpleDNS, SubTemplateScope },
   props: {
     settings: { type: Object as PropType<Settings>, required: true }
   },
@@ -419,6 +442,10 @@ export default {
     return {
       menu: false,
       enableEditor: false,
+      selectedGroup: '',
+      loadedGroup: '',
+      addedGroups: <string[]>[],
+      syncing: false,
       subJsonExt: <SubJson>{},
       levels: ["trace", "debug", "info", "warn", "error", "fatal", "panic"],
       defaultRules: [
@@ -662,29 +689,115 @@ export default {
     ruleToBlock: {
       get() :string[] { return categoryRuleSets(this.rules, 'block') },
       set(v:string[]) { this.setCategory('block', v) }
-    }
+    },
+    parsedGroupTemplates() {
+      return parseGroupTemplates(this.$props.settings?.subJsonExtGroups)
+    },
+    configuredGroups(): string[] {
+      return Object.keys(this.parsedGroupTemplates.map).sort()
+    },
+    knownGroups(): string[] {
+      return collectKnownGroups(Data().clients, this.parsedGroupTemplates.map, this.addedGroups)
+    },
+    isInheritedGroup(): boolean {
+      const group = this.selectedGroup.trim()
+      return group !== '' && !hasGroupTemplate(this.parsedGroupTemplates.map, group)
+    },
+    activeTemplate(): string {
+      const group = this.selectedGroup.trim()
+      if (group === '') {
+        return this.$props.settings?.subJsonExt ?? ''
+      }
+      return getGroupTemplate(this.parsedGroupTemplates.map, group)
+    },
+    editorTitle(): string {
+      const base = `${i18n.global.t('editor')} - ${i18n.global.t('setting.jsonSub')}`
+      const group = this.selectedGroup.trim()
+      return group === '' ? base : `${base} (${group})`
+    },
   },
   watch:{
     subJsonExt:{
       handler(v:SubJson) {
-        this.$props.settings.subJsonExt = Object.keys(v).length>0 ? JSON.stringify(v, null, 2) : ""
+        if (this.syncing) return
+        const serialized = Object.keys(v).length>0 ? JSON.stringify(v, null, 2) : ""
+        this.writeTemplateForGroup(this.loadedGroup, serialized)
       },
       deep: true
+    },
+    selectedGroup() {
+      this.loadData()
+    },
+    settings() {
+      this.loadData()
     },
   },
   mounted(){
     this.loadData()
   },
   methods: {
+    writeTemplateForGroup(targetGroup: string, serialized: string) {
+      const group = targetGroup.trim()
+      if (group === '') {
+        this.$props.settings.subJsonExt = serialized
+        return
+      }
+      this.$props.settings.subJsonExtGroups = setGroupTemplate(
+        this.$props.settings.subJsonExtGroups,
+        group,
+        serialized,
+      )
+    },
+    writeActiveTemplate(serialized: string) {
+      this.writeTemplateForGroup(this.selectedGroup, serialized)
+    },
+    onAddGroup(group: string) {
+      if (!this.addedGroups.includes(group)) {
+        this.addedGroups = [...this.addedGroups, group]
+      }
+    },
+    copyFromDefault() {
+      const group = this.selectedGroup.trim()
+      if (group === '') return
+      const fallback = (this.$props.settings?.subJsonExt ?? '').trim()
+      if (fallback === '') return
+      this.writeActiveTemplate(this.$props.settings.subJsonExt)
+      this.loadData()
+    },
+    removeGroupOverride(group: string) {
+      this.$props.settings.subJsonExtGroups = setGroupTemplate(
+        this.$props.settings.subJsonExtGroups,
+        group,
+        '',
+      )
+      if (this.selectedGroup.trim() === group) {
+        this.loadData()
+      }
+    },
     loadData() {
-      if (this.$props.settings?.subJsonExt?.length>0){
-        const subJsonExt = <SubJson>JSON.parse(this.$props.settings.subJsonExt)
-        // Rules saved before the Site/IP split put both kinds in one rule.
-        if (Array.isArray(subJsonExt.rules)) subJsonExt.rules = normalizeRouteRules(subJsonExt.rules)
-        this.subJsonExt = subJsonExt
-      } else {
+      this.syncing = true
+      this.loadedGroup = this.selectedGroup.trim()
+      try {
+        const raw = this.activeTemplate
+        if (raw.trim().length > 0) {
+          const parsed = JSON.parse(raw)
+          if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            const subJsonExt = <SubJson>parsed
+            // Rules saved before the Site/IP split put both kinds in one rule.
+            if (Array.isArray(subJsonExt.rules)) subJsonExt.rules = normalizeRouteRules(subJsonExt.rules)
+            this.subJsonExt = subJsonExt
+          } else {
+            this.subJsonExt = <SubJson>{}
+          }
+        } else {
+          this.subJsonExt = <SubJson>{}
+        }
+      } catch {
         this.subJsonExt = <SubJson>{}
       }
+      this.$nextTick(() => {
+        this.syncing = false
+      })
     },
     hasDefaultRule(rule:SbRule): boolean {
       return Array.isArray(this.rules) && this.rules.some((r) => JSON.stringify(r) === JSON.stringify(rule))
@@ -733,8 +846,30 @@ export default {
       this.enableEditor = true
     },
     saveEditor(data:string) {
+      if (data.trim() === '') {
+        this.syncing = true
+        this.subJsonExt = <SubJson>{}
+        this.writeActiveTemplate('')
+        this.$nextTick(() => {
+          this.syncing = false
+        })
+        this.enableEditor = false
+        return
+      }
       try {
-        this.subJsonExt = JSON.parse(data)
+        const parsed = JSON.parse(data)
+        if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          throw new Error()
+        }
+        const subJsonExt = <SubJson>parsed
+        if (Array.isArray(subJsonExt.rules)) subJsonExt.rules = normalizeRouteRules(subJsonExt.rules)
+        this.syncing = true
+        this.loadedGroup = this.selectedGroup.trim()
+        this.subJsonExt = subJsonExt
+        this.writeActiveTemplate(data)
+        this.$nextTick(() => {
+          this.syncing = false
+        })
       } catch {
         push.error({
           message: i18n.global.t('failed') + ": " + i18n.global.t('error.invalidData'),
