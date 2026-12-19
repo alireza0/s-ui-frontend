@@ -396,11 +396,120 @@
       </v-menu>
     </v-card-actions>
   </v-card>
+
+  <!-- Users and the client-config hints belong to a TLS server only: sing-box
+       refuses users on a static_key server, and the panel writes .ovpn files
+       only for users. -->
+  <template v-if="isServer && data.mode == 'tls'">
+    <v-card :subtitle="$t('types.openvpn.push')">
+      <v-row>
+        <v-col
+          cols="12"
+          sm="6"
+          md="4"
+        >
+          <v-text-field
+            v-model="ext.server"
+            :label="$t('types.wg.server')"
+            :placeholder="hostname"
+            hide-details
+          />
+        </v-col>
+        <v-col
+          cols="12"
+          sm="6"
+          md="4"
+        >
+          <v-text-field
+            v-model="ext.dns"
+            :label="$t('dns.title') + ' ' + $t('commaSeparated')"
+            hide-details
+          />
+        </v-col>
+        <v-col
+          cols="12"
+          sm="6"
+          md="4"
+        >
+          <v-switch
+            v-model="ext.redirect_gateway"
+            color="primary"
+            :label="$t('types.openvpn.redirectGateway')"
+            hide-details
+          />
+        </v-col>
+      </v-row>
+      <v-row>
+        <v-col
+          cols="12"
+          class="text-caption text-medium-emphasis pt-0"
+        >
+          {{ $t('types.openvpn.pushHint') }}
+        </v-col>
+      </v-row>
+    </v-card>
+    <v-card>
+      <v-card-subtitle>
+        {{ $t('types.openvpn.users') }}
+        <v-chip
+          color="primary"
+          density="compact"
+          variant="elevated"
+          @click="addUser"
+        >
+          <v-icon
+            :aria-label="$t('actions.add')"
+            icon="mdi-plus"
+          />
+        </v-chip>
+      </v-card-subtitle>
+      <v-row
+        v-for="(u, index) in data.users"
+        :key="index"
+      >
+        <v-col
+          cols="12"
+          sm="5"
+        >
+          <v-text-field
+            v-model="u.username"
+            :label="$t('types.un')"
+            hide-details
+          />
+        </v-col>
+        <v-col
+          cols="12"
+          sm="5"
+        >
+          <v-text-field
+            v-model="u.password"
+            :label="$t('types.pw')"
+            append-inner-icon="mdi-refresh"
+            hide-details
+            @click:append-inner="u.password = RandomUtil.randomSeq(16)"
+          />
+        </v-col>
+        <v-col
+          cols="12"
+          sm="2"
+          class="d-flex align-center"
+        >
+          <v-icon
+            :aria-label="$t('actions.del')"
+            color="error"
+            icon="mdi-delete"
+            @click="delUser(index)"
+          />
+        </v-col>
+      </v-row>
+    </v-card>
+  </template>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Endpoint } from '@/types/endpoints'
+import { Endpoint, OvpnExt, OvpnUser } from '@/types/endpoints'
+import RandomUtil from '@/plugins/randomUtil'
 
 // One form serves both openvpn-client and openvpn-server, so it takes the
 // widest shape either side can hold: the client dials `server`/`server_port`
@@ -430,6 +539,8 @@ interface OpenVpnData {
   data_ciphers_fallback?: string
   auth?: string
   system?: boolean
+  users?: OvpnUser[]
+  ext?: OvpnExt | null
 }
 
 // The parent owns the object and this component edits it in place, so it is a
@@ -481,6 +592,7 @@ const mode = computed({
   set: (v: 'tls' | 'static_key') => {
     data.value.mode = v
     if (v === 'static_key') {
+      delete data.value.users
       delete data.value.data_ciphers
       delete data.value.data_ciphers_fallback
       if (!data.value.cipher || !staticCiphers.includes(data.value.cipher)) {
@@ -493,6 +605,26 @@ const mode = computed({
 })
 
 const isServer = computed((): boolean => data.value.type === 'openvpn-server')
+
+// Where a client connects when ext.server is left empty, the same fallback the
+// config generator uses.
+const hostname = location.hostname
+
+// The modal gives every server an ext object (a server stored before the panel
+// kept extras beside it arrives with null), so edits here land in it.
+const ext = computed((): OvpnExt => data.value.ext ?? {})
+
+function addUser() {
+  if (!data.value.users) data.value.users = []
+  const taken = new Set(data.value.users.map(u => u.username))
+  let n = data.value.users.length + 1
+  while (taken.has('user' + n)) n++
+  data.value.users.push({ username: 'user' + n, password: RandomUtil.randomSeq(16) })
+}
+
+function delUser(index: number) {
+  data.value.users?.splice(index, 1)
+}
 
 // The server accepts tcp/udp only; the client also takes the v4/v6 forms.
 const networks = computed((): { title: string; value: string }[] => {

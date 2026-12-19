@@ -326,6 +326,11 @@ export default {
       dataCiphersFallback: "备用数据加密算法",
       options: "OpenVPN 选项",
       credentials: "登录凭据",
+      users: "用户",
+      push: "客户端配置",
+      pushHint: "仅写入下方用户的 .ovpn 文件，服务器不会推送。",
+      redirectGateway: "重定向网关",
+      qrTooLong: "内容过长，无法生成二维码。请下载文件，或点击此处复制。",
       tls: {
         ca: "证书颁发机构",
         caPath: "证书颁发机构路径",

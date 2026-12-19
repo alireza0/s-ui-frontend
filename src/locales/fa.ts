@@ -326,6 +326,11 @@ export default {
       dataCiphersFallback: "رمز داده جایگزین",
       options: "گزینه‌های OpenVPN",
       credentials: "اطلاعات ورود",
+      users: "کاربران",
+      push: "کانفیگ کلاینت",
+      pushHint: "فقط در فایل‌های ovpn کاربران زیر نوشته می‌شود و سرور آن را push نمی‌کند.",
+      redirectGateway: "هدایت همه ترافیک (Redirect Gateway)",
+      qrTooLong: "برای QR کد زیادی بلند است. فایل را دانلود کنید یا برای کپی اینجا کلیک کنید.",
       tls: {
         ca: "مرجع صدور گواهی (CA)",
         caPath: "مسیر مرجع صدور گواهی (CA)",

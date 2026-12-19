@@ -161,6 +161,11 @@ export default {
       if (id > 0) {
         const newData = JSON.parse(this.$props.data)
         this.endpoint = createEndpoint(newData.type, newData)
+        // An openvpn-server saved before it had client-config extras comes
+        // back with a null ext, and the form edits that object in place.
+        if (this.endpoint.type == EpTypes.OpenVPNServer && !this.endpoint.ext) {
+          this.endpoint.ext = {}
+        }
         this.title = "edit"
       }
       else {
@@ -247,6 +252,10 @@ export default {
       if (this.endpoint.tls) {
         this.pruneEmpty(this.endpoint.tls)
         if (Object.keys(this.endpoint.tls).length == 0) delete this.endpoint.tls
+      }
+      // A user row left without a name can never log in.
+      if (Array.isArray(this.endpoint.users)) {
+        this.endpoint.users = this.endpoint.users.filter((u: { username?: string }) => u.username?.trim())
       }
 
       // save data

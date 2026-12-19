@@ -326,6 +326,11 @@ export default {
       dataCiphersFallback: "Mã hoá dữ liệu dự phòng",
       options: "Tùy chọn OpenVPN",
       credentials: "Thông tin đăng nhập",
+      users: "Người dùng",
+      push: "Cấu hình máy khách",
+      pushHint: "Chỉ được ghi vào tệp .ovpn của những người dùng bên dưới; máy chủ không push nó.",
+      redirectGateway: "Chuyển hướng Gateway",
+      qrTooLong: "Quá dài để tạo mã QR. Hãy tải tệp xuống hoặc nhấn vào đây để sao chép.",
       tls: {
         ca: "Tổ chức chứng thực (CA)",
         caPath: "Đường dẫn CA",

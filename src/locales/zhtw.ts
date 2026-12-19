@@ -326,6 +326,11 @@ export default {
       dataCiphersFallback: "備用資料加密演算法",
       options: "OpenVPN 選項",
       credentials: "登入憑證",
+      users: "使用者",
+      push: "用戶端設定",
+      pushHint: "僅寫入下方使用者的 .ovpn 檔案，伺服器不會推送。",
+      redirectGateway: "重新導向閘道",
+      qrTooLong: "內容過長，無法產生 QR 碼。請下載檔案，或點擊此處複製。",
       tls: {
         ca: "憑證授權單位",
         caPath: "憑證授權單位路徑",

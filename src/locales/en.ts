@@ -326,6 +326,11 @@ export default {
       dataCiphersFallback: "Data Cipher Fallback",
       options: "OpenVPN Options",
       credentials: "Credentials",
+      users: "Users",
+      push: "Client Config",
+      pushHint: "Written only into the .ovpn files of the users below; the server does not push it.",
+      redirectGateway: "Redirect Gateway",
+      qrTooLong: "Too long for a QR code. Download the file, or click here to copy it.",
       tls: {
         ca: "Certificate Authority",
         caPath: "Certificate Authority Path",
