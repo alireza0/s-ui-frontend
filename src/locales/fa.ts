@@ -656,6 +656,16 @@ export default {
       errNoArraysInFile: 'در فایل «rules» یا «rule_set» یافت نشد.',
     },
   },
+  endpoint: {
+    import: {
+      button: "ایمپورت",
+      title: "ایمپورت اندپوینت",
+      text: "وارد کردن متن",
+      file: "آپلود فایل",
+      hint: "یک فایل conf وایرگارد، یک ovpn اوپن‌وی‌پی‌ان، یا JSON سینگ‌باکس (یک اندپوینت، یک لیست، یا کانفیگی با آرایه‌ی \"endpoints\"). فرمت از روی محتوا تشخیص داده می‌شود.",
+      selectFile: "یک فایل .conf، .ovpn یا .json انتخاب کنید",
+    },
+  },
   ruleset: {
     add: "ایجاد مجموعه",
     preset: "مجموعه‌های آماده",

@@ -27,6 +27,11 @@
     :data="qrcode.data"
     @close="closeQrCode"
   />
+  <EndpointImport
+    v-model="importModal"
+    :visible="importModal"
+    @close="importModal = false"
+  />
   <OvpnQrCode
     v-model="ovpnQrcode.visible"
     :visible="ovpnQrcode.visible"
@@ -43,6 +48,16 @@
         @click="showModal(0)"
       >
         {{ $t('actions.add') }}
+      </v-btn>
+    </v-col>
+    <v-col cols="auto">
+      <v-btn
+        color="primary"
+        variant="tonal"
+        append-icon="mdi-import"
+        @click="importModal = true"
+      >
+        {{ $t('endpoint.import.button') }}
       </v-btn>
     </v-col>
     <v-col cols="auto">
@@ -285,6 +300,7 @@ import Stats from '@/layouts/modals/Stats.vue'
 import Sessions from '@/layouts/modals/Sessions.vue'
 import QrCode from '@/layouts/modals/WgQrCode.vue'
 import OvpnQrCode from '@/layouts/modals/OvpnQrCode.vue'
+import EndpointImport from '@/layouts/modals/EndpointImport.vue'
 import { Endpoint } from '@/types/endpoints'
 import { computed, ref } from 'vue'
 import UrlTestTarget from '@/components/UrlTestTarget.vue'
@@ -413,6 +429,8 @@ const showQrCode = (id: number) => {
 const closeQrCode = () => {
   qrcode.value.visible = false
 }
+
+const importModal = ref(false)
 
 const ovpnQrcode = ref({
   visible: false,

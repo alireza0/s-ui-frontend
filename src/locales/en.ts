@@ -656,6 +656,16 @@ export default {
       errNoArraysInFile: 'No "rules" or "rule_set" found in the file.',
     },
   },
+  endpoint: {
+    import: {
+      button: "Import",
+      title: "Import endpoints",
+      text: "Paste text",
+      file: "Upload a file",
+      hint: "A WireGuard .conf, an OpenVPN .ovpn, or sing-box JSON (one endpoint, a list, or a config with an \"endpoints\" array). The format is detected from the content.",
+      selectFile: "Select a .conf, .ovpn or .json file",
+    },
+  },
   ruleset: {
     add: "Add Ruleset",
     preset: "Preset Rulesets",

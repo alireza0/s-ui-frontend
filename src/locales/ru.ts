@@ -656,6 +656,16 @@ export default {
       errNoArraysInFile: 'В файле нет "rules" или "rule_set".',
     },
   },
+  endpoint: {
+    import: {
+      button: "Импорт",
+      title: "Импорт эндпоинтов",
+      text: "Вставить текст",
+      file: "Загрузить файл",
+      hint: "WireGuard .conf, OpenVPN .ovpn или JSON sing-box (один эндпоинт, список или конфиг с массивом \"endpoints\"). Формат определяется по содержимому.",
+      selectFile: "Выберите файл .conf, .ovpn или .json",
+    },
+  },
   ruleset: {
     add: "Добавить набор правил",
     preset: "Готовые наборы правил",

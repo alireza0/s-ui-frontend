@@ -656,6 +656,16 @@ export default {
       errNoArraysInFile: '檔案中找不到 "rules" 或 "rule_set"。',
     },
   },
+  endpoint: {
+    import: {
+      button: "匯入",
+      title: "匯入端點",
+      text: "貼上文字",
+      file: "上傳檔案",
+      hint: "WireGuard .conf、OpenVPN .ovpn 或 sing-box JSON（單一端點、清單或含 \"endpoints\" 陣列的設定）。格式依內容自動判斷。",
+      selectFile: "選擇 .conf、.ovpn 或 .json 檔案",
+    },
+  },
   ruleset: {
     add: "新增規則集",
     preset: "預設規則集",

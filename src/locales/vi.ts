@@ -656,6 +656,16 @@ export default {
       errNoArraysInFile: 'Không tìm thấy "rules" hoặc "rule_set" trong tệp.',
     },
   },
+  endpoint: {
+    import: {
+      button: "Nhập",
+      title: "Nhập endpoint",
+      text: "Dán văn bản",
+      file: "Tải tệp lên",
+      hint: "Tệp WireGuard .conf, OpenVPN .ovpn hoặc JSON sing-box (một endpoint, một danh sách hoặc cấu hình có mảng \"endpoints\"). Định dạng được nhận diện từ nội dung.",
+      selectFile: "Chọn tệp .conf, .ovpn hoặc .json",
+    },
+  },
   ruleset: {
     add: "Thêm Bộ quy tắc",
     preset: "Bộ quy tắc có sẵn",
