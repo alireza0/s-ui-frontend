@@ -158,9 +158,6 @@ const props = defineProps<{
 
 const exclude = ref<string[]>(["stats", "changes"])
 
-// A restore walks through these, and the modal stays open to show them: it used
-// to close at once and reload a second later, before the panel had even begun
-// to restart, so nothing ever said whether the restore worked (#1374).
 type RestoreState = 'idle' | 'uploading' | 'restarting' | 'ready' | 'timeout'
 const restoreState = ref<RestoreState>('idle')
 // Where the panel answers after the restart: this page, or the address the
@@ -194,7 +191,6 @@ function config() {
 function restore() {
   const fileInput = document.createElement('input')
   fileInput.type = 'file'
-  fileInput.accept = '.db'
 
   fileInput.addEventListener('change', async (event: Event) => {
     const inputElement = event.target as HTMLInputElement
