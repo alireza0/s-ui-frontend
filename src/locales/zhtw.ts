@@ -492,16 +492,7 @@ export default {
       advExitNode: "公告為出口節點",
       udpTimeout: "UDP 逾時",
     },
-    ocm: {
-      credentialPath: "憑證路徑",
-      usagesPath: "用量記錄路徑",
-      users: "使用者",
-      userName: "名稱",
-      userToken: "權杖",
-    },
-    ccm: {
-      credentialPath: "憑證路徑",
-      usagesPath: "用量記錄路徑",
+    hysteriaRealm: {
       users: "使用者",
       userName: "名稱",
       userToken: "權杖",

@@ -492,16 +492,7 @@ export default {
       advExitNode: "Рекламируемый выходной узел",
       udpTimeout: "Таймаут UDP",
     },
-    ocm: {
-      credentialPath: "Путь к учетным данным",
-      usagesPath: "Путь к статистике",
-      users: "Пользователи",
-      userName: "Имя",
-      userToken: "Токен",
-    },
-    ccm: {
-      credentialPath: "Путь к учетным данным",
-      usagesPath: "Путь к статистике",
+    hysteriaRealm: {
       users: "Пользователи",
       userName: "Имя",
       userToken: "Токен",

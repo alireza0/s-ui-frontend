@@ -492,16 +492,7 @@ export default {
       advExitNode: "تبلیغ درگاه خروج",
       udpTimeout: "مهلت UDP",
     },
-    ocm: {
-      credentialPath: "مسیر اعتبارنامه",
-      usagesPath: "مسیر آمار استفاده",
-      users: "کاربران",
-      userName: "نام",
-      userToken: "توکن",
-    },
-    ccm: {
-      credentialPath: "مسیر اعتبارنامه",
-      usagesPath: "مسیر آمار استفاده",
+    hysteriaRealm: {
       users: "کاربران",
       userName: "نام",
       userToken: "توکن",
