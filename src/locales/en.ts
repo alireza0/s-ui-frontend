@@ -166,6 +166,8 @@ export default {
     closeSessions: "Disconnect User",
     moveUp: "Move up",
     moveDown: "Move down",
+    sort: "Reorder",
+    replace: "Replace",
   },
   urlTest: {
     custom: "Custom test URL",
@@ -594,6 +596,7 @@ export default {
     delay: "Delay",
   },
   rule: {
+    name: "Name",
     add: "Add Rule",
     simple: "Simple",
     logical: "Logical",

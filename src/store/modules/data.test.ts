@@ -202,3 +202,34 @@ describe('save and the config stamp', () => {
     post.mockRestore()
   })
 })
+
+// Route rules, DNS servers and DNS rules are tables of their own now, loaded
+// and saved apart from the base config.
+describe('routing tables', () => {
+  it('takes the rows from a load and keeps them across a poll without them', () => {
+    const store = Data()
+    store.setNewData({
+      rules: [{ id: 1, name: 'ads', rule: { action: 'reject' } }],
+      dnsservers: [{ id: 1, type: 'local', tag: 'local' }],
+      dnsrules: [{ id: 2, name: '', rule: { action: 'route', server: 'local' } }],
+    } as unknown as LoadedData)
+    store.setNewData({} as LoadedData)
+    expect(store.rules.map(r => r.name)).toEqual(['ads'])
+    expect(store.dnsServers.map(s => s.tag)).toEqual(['local'])
+    expect(store.dnsRules.map(r => r.id)).toEqual([2])
+    store.setNewData({ rules: [] } as unknown as LoadedData)
+    expect(store.rules).toHaveLength(0)
+    expect(store.dnsServers).toHaveLength(1)
+  })
+
+  it('checks a DNS server tag against the other servers', () => {
+    const store = Data()
+    store.setNewData({
+      dnsservers: [{ id: 1, type: 'local', tag: 'local' }, { id: 2, type: 'https', tag: 'public' }],
+    } as unknown as LoadedData)
+    expect(store.checkTag('dnsserver', 0, 'public')).toBe(true)
+    expect(store.checkTag('dnsserver', 2, 'public')).toBe(false)
+    expect(store.checkTag('dnsserver', 1, 'public')).toBe(true)
+    expect(store.checkTag('dnsserver', 0, 'other')).toBe(false)
+  })
+})

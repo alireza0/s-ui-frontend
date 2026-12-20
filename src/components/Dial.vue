@@ -488,5 +488,5 @@ const optionDR = computed({
   set: (v:boolean) => { dial.value.domain_resolver = v ? dnsTags.value[0]?? '' : undefined },
 })
 
-const dnsTags = computed((): string[] => Data().config.dns?.servers?.map((d) => d.tag) ?? [])
+const dnsTags = computed((): string[] => Data().dnsServers.map((d) => d.tag))
 </script>

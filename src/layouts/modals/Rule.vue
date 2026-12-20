@@ -12,6 +12,17 @@
       <v-divider />
       <v-card-text style="padding: 0 16px;">
         <v-row>
+          <v-col cols="12">
+            <!-- The panel's own label for the rule; sing-box never sees it. -->
+            <v-text-field
+              v-model="ruleName"
+              :label="$t('rule.name')"
+              hide-details
+              clearable
+            />
+          </v-col>
+        </v-row>
+        <v-row>
           <v-col
             cols="12"
             sm="6"
@@ -359,6 +370,8 @@ export default {
     visible: { type: Boolean, required: true },
     // A JSON string of the rule being edited, empty when adding a new one.
     data: { type: String, default: '' },
+    // The name of the rule being edited.
+    name: { type: String, default: '' },
     index: { type: Number, required: true },
     clients: { type: Array as PropType<string[]>, default: () => [] },
     inTags: { type: Array as PropType<string[]>, default: () => [] },
@@ -370,6 +383,7 @@ export default {
     return {
       title: 'add',
       loading: false,
+      ruleName: '',
       ruleData: <RuleDraft>{
         type: 'logical',
         mode: 'and',
@@ -442,6 +456,7 @@ export default {
             }
           })
         }
+        this.ruleName = this.$props.name
         this.title = 'edit'
       }
       else {
@@ -453,6 +468,7 @@ export default {
             action: 'route',
             outbound: this.$props.outTags[0]?? 'direct',
           }
+        this.ruleName = ''
         this.title = 'add'
       }
     },
@@ -503,7 +519,7 @@ export default {
         newRule.mode = this.ruleData.mode
         newRule.rules = this.ruleData.rules
       }
-      this.$emit('save', newRule)
+      this.$emit('save', newRule, (this.ruleName ?? '').trim())
       this.loading = false
     },
     deleteRule(index:number) {

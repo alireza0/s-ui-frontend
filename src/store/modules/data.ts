@@ -9,6 +9,15 @@ import { Srv } from '@/types/services'
 import { Endpoint } from '@/types/endpoints'
 import { Config } from '@/types/config'
 import { tls } from '@/types/tls'
+import { DnsServer, dnsRule, logicalDnsRule } from '@/types/dns'
+import { RuleRow, rule, logicalRule } from '@/types/rules'
+
+// A route rule the way the panel stores it. The rule itself may be simple or
+// logical, and an imported one carries only the keys it sets.
+export type RouteRuleRow = RuleRow<Partial<rule & logicalRule>>
+export type DnsRuleRow = RuleRow<Partial<dnsRule & logicalDnsRule>>
+// A DNS server with the id of its row.
+export type DnsServerRow = DnsServer & { id: number }
 
 // Online tags, by kind. The backend marks each list `omitempty`, so a poll
 // with nobody online answers with {} rather than three empty lists. Every
@@ -40,6 +49,9 @@ export interface LoadedData {
   services?: Srv[]
   endpoints?: Endpoint[]
   tls?: tls[]
+  rules?: RouteRuleRow[]
+  dnsservers?: DnsServerRow[]
+  dnsrules?: DnsRuleRow[]
 }
 
 // What api/checkUpdate answers with. The server caches the lookup and answers
@@ -54,9 +66,9 @@ export interface UpdateInfo {
   method: 'systemd' | 'docker' | 'manual'
 }
 
-// The duplicate-tag check works on any of the four lists without caring which
+// The duplicate-tag check works on any of the five lists without caring which
 // one it was handed.
-type Tagged = Inbound | Outbound | Srv | Endpoint
+type Tagged = Inbound | Outbound | Srv | Endpoint | DnsServerRow
 
 const Data = defineStore('Data', {
   state: () => ({ 
@@ -80,6 +92,9 @@ const Data = defineStore('Data', {
     endpoints: <Endpoint[]>[],
     clients: <Client[]>[],
     tlsConfigs: <tls[]>[],
+    rules: <RouteRuleRow[]>[],
+    dnsServers: <DnsServerRow[]>[],
+    dnsRules: <DnsRuleRow[]>[],
   }),
   actions: {
     async loadData() {
@@ -120,6 +135,9 @@ const Data = defineStore('Data', {
       if (Object.hasOwn(data, 'services')) this.services = data.services ?? []
       if (Object.hasOwn(data, 'endpoints')) this.endpoints = data.endpoints ?? []
       if (Object.hasOwn(data, 'tls')) this.tlsConfigs = data.tls ?? []
+      if (Object.hasOwn(data, 'rules')) this.rules = data.rules ?? []
+      if (Object.hasOwn(data, 'dnsservers')) this.dnsServers = data.dnsservers ?? []
+      if (Object.hasOwn(data, 'dnsrules')) this.dnsRules = data.dnsrules ?? []
     },
     async loadInbounds(ids: number[]): Promise<Inbound[]> {
       const options = ids.length > 0 ? {id: ids.join(",")} : {}
@@ -149,8 +167,10 @@ const Data = defineStore('Data', {
         configBase: object === 'config' ? this.configStamp : undefined,
       }
       const msg = await HttpUtils.post<LoadedData>('api/save', postData)
-      if (!msg.success && object === 'config') {
-        // Refused, most likely as stale: fetch everything on the next poll.
+      if (!msg.success && ['config', 'rules', 'dnsrules'].includes(object)) {
+        // Refused, most likely as stale -- a config changed since, or a
+        // reorder of rules someone else added to: fetch everything on the
+        // next poll.
         this.lastLoad = 0
       }
       if (msg.success) {
@@ -203,6 +223,9 @@ const Data = defineStore('Data', {
           break
         case 'endpoint':
           objects = this.endpoints
+          break
+        case 'dnsserver':
+          objects = this.dnsServers
           break
         default:
           return false

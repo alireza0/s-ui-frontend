@@ -86,3 +86,10 @@ export interface ruleset {
   http_client?: HttpClientRef
   update_interval?: string
 }
+// A rule as the panel stores it: a route rule or a DNS rule, with the name the
+// operator gave it. The name never reaches sing-box.
+export interface RuleRow<T = Record<string, unknown>> {
+  id: number
+  name: string
+  rule: T
+}

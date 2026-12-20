@@ -44,7 +44,7 @@
               v-model="key"
               hide-details
               :label="$t('admin.key')"
-              :items="['', 'inbounds', 'outbounds', 'clients', 'route', 'tls', 'experimental']"
+              :items="['', 'inbounds', 'outbounds', 'endpoints', 'services', 'clients', 'tls', 'config', 'rules', 'dnsservers', 'dnsrules', 'settings']"
               @update:model-value="loadData"
             />
           </v-col>

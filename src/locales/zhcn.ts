@@ -166,6 +166,8 @@ export default {
     closeSessions: "断开该用户",
     moveUp: "上移",
     moveDown: "下移",
+    sort: "排序",
+    replace: "替换",
   },
   urlTest: {
     custom: "自定义测试 URL",
@@ -594,6 +596,7 @@ export default {
     delay: "延迟",
   },
   rule: {
+    name: "名称",
     add: "添加规则",
     simple: "简单",
     logical: "逻辑",

@@ -1,6 +1,6 @@
+// The dns section of the base config. Its servers and rules are stored apart,
+// one row each, and the panel keeps them in Data().dnsServers and dnsRules.
 export interface Dns {
-  servers: DnsServer[]
-  rules: dnsRule[]
   final?: string
   strategy?: string
   disable_cache?: boolean,
