@@ -172,6 +172,11 @@
     <v-expansion-panel>
       <v-expansion-panel-title>
         {{ $t('basic.httpClient.title') }}
+        <v-spacer />
+        <DocLink
+          section="httpClient"
+          @click.stop
+        />
       </v-expansion-panel-title>
       <v-expansion-panel-text>
         <!-- Shared transports for everything sing-box downloads: remote

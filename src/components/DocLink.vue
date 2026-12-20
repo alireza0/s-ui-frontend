@@ -22,12 +22,12 @@
 import { computed } from 'vue'
 import {
   inboundDoc, outboundDoc, endpointDoc, serviceDoc,
-  TLS_DOC, DNS_SERVER_DOC, DNS_RULE_DOC, ROUTE_RULE_DOC, RULESET_DOC,
+  TLS_DOC, HTTP_CLIENT_DOC, DNS_SERVER_DOC, DNS_RULE_DOC, ROUTE_RULE_DOC, RULESET_DOC,
 } from '@/plugins/docs'
 
 const props = defineProps<{
   href?: string
-  section?: 'inbound' | 'outbound' | 'endpoint' | 'service' | 'tls' | 'dnsServer' | 'dnsRule' | 'rule' | 'ruleset'
+  section?: 'inbound' | 'outbound' | 'endpoint' | 'service' | 'tls' | 'httpClient' | 'dnsServer' | 'dnsRule' | 'rule' | 'ruleset'
   type?: string
 }>()
 
@@ -39,6 +39,7 @@ const url = computed(() => {
     case 'endpoint': return endpointDoc(props.type ?? '')
     case 'service': return serviceDoc(props.type ?? '')
     case 'tls': return TLS_DOC
+    case 'httpClient': return HTTP_CLIENT_DOC
     case 'dnsServer': return DNS_SERVER_DOC
     case 'dnsRule': return DNS_RULE_DOC
     case 'rule': return ROUTE_RULE_DOC

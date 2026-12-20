@@ -24,6 +24,7 @@ export const CACHE_FILE_DOC = `${DOCS_BASE}/experimental/cache-file/`
 export const CLASH_API_DOC = `${DOCS_BASE}/experimental/clash-api/`
 export const V2RAY_API_DOC = `${DOCS_BASE}/experimental/v2ray-api/`
 export const TLS_DOC = `${DOCS_BASE}/shared/tls/`
+export const HTTP_CLIENT_DOC = `${DOCS_BASE}/shared/http-client/`
 export const DNS_SERVER_DOC = `${DOCS_BASE}/dns/server/`
 export const DNS_RULE_DOC = `${DOCS_BASE}/dns/rule/`
 export const ROUTE_RULE_DOC = `${DOCS_BASE}/route/rule/`

@@ -6,6 +6,8 @@
     <v-card class="rounded-lg">
       <v-card-title class="d-flex align-center">
         {{ $t('actions.' + title) + " " + $t('basic.httpClient.title') }}
+        <v-spacer />
+        <DocLink section="httpClient" />
       </v-card-title>
       <v-divider />
       <v-card-text style="padding: 0 16px;">
@@ -104,6 +106,7 @@
 
 <script lang="ts">
 import Dial from '@/components/Dial.vue'
+import DocLink from '@/components/DocLink.vue'
 import Headers from '@/components/Headers.vue'
 import QuicFields from '@/components/QuicFields.vue'
 import RandomUtil from '@/plugins/randomUtil'
@@ -124,7 +127,7 @@ const versionKeys: (keyof QuicFieldNames)[] = [
 ]
 
 export default {
-  components: { Dial, Headers, QuicFields },
+  components: { Dial, DocLink, Headers, QuicFields },
   props: {
     visible: { type: Boolean, required: true },
     data: { type: String, required: true },
