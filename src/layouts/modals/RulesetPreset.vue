@@ -151,6 +151,7 @@
           color="primary"
           variant="flat"
           :disabled="newCount === 0 && !(addRoute && routeTo && preview.length > 0)"
+          :loading="saving"
           @click="save"
         >
           {{ $t('actions.save') }}
@@ -172,6 +173,8 @@ type PresetItem = CatalogRuleset & { exists: boolean }
 export default {
   props: {
     visible: { type: Boolean, required: true },
+    // The page is sending what this form gave it.
+    saving: { type: Boolean, default: false },
     outTags: { type: Array as PropType<string[]>, required: true },
     rsTags: { type: Array as PropType<string[]>, required: true },
   },

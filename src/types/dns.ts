@@ -100,6 +100,13 @@ export const actionDnsRuleKeys = [
   'answer',
   'ns',
   'extra',
+  // these have no input in the form
+  'race',
+  'tag',
+  'speculative',
+  'timeout',
+  'disable_optimistic_cache',
+  'remove_client_subnet',
 ]
 export interface logicalDnsRule extends generalDnsRule {
   type: 'logical' | 'simple'

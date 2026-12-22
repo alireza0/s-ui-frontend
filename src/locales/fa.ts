@@ -167,6 +167,7 @@ export default {
     moveUp: "انتقال به بالا",
     moveDown: "انتقال به پایین",
     sort: "مرتب‌سازی",
+    import: "ورود",
     replace: "جایگزینی",
   },
   urlTest: {

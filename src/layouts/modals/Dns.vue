@@ -254,6 +254,7 @@
         <v-btn
           color="primary"
           variant="tonal"
+          :loading="saving"
           @click="save"
         >
           {{ $t('actions.save') }}
@@ -283,6 +284,8 @@ export default {
   components: { DocLink, DialVue, oTlsVue, Headers },
   props: {
     visible: { type: Boolean, required: true },
+    // The page is sending what this form gave it.
+    saving: { type: Boolean, default: false },
     // A JSON string of the DNS server being edited, empty when adding one.
     data: { type: String, default: '' },
     index: { type: Number, required: true },

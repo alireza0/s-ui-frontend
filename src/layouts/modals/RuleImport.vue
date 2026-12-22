@@ -249,6 +249,7 @@
           color="primary"
           variant="flat"
           :disabled="!parsed"
+          :loading="saving"
           @click="save"
         >
           {{ $t('actions.save') }}
@@ -278,6 +279,8 @@ interface RouteBlock {
 export default {
   props: {
     visible: { type: Boolean, required: true },
+    // The page is sending what this form gave it.
+    saving: { type: Boolean, default: false },
     existingRulesCount: { type: Number, required: true },
     existingRulesetsCount: { type: Number, required: true },
     existingRulesetTags: { type: Array as PropType<string[]>, required: true },

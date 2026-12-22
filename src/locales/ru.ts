@@ -166,6 +166,7 @@ export default {
     moveUp: "Переместить вверх",
     moveDown: "Переместить вниз",
     sort: "Изменить порядок",
+    import: "Импорт",
     replace: "Заменить",
     apply: "Применить",
   },

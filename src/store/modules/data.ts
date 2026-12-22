@@ -16,8 +16,9 @@ import { RuleRow, rule, logicalRule } from '@/types/rules'
 // logical, and an imported one carries only the keys it sets.
 export type RouteRuleRow = RuleRow<Partial<rule & logicalRule>>
 export type DnsRuleRow = RuleRow<Partial<dnsRule & logicalDnsRule>>
-// A DNS server with the id of its row.
-export type DnsServerRow = DnsServer & { id: number }
+// A DNS server with the id of its row and the stamp of its content (see
+// RuleRow).
+export type DnsServerRow = DnsServer & { id: number, stamp: string }
 
 // Online tags, by kind. The backend marks each list `omitempty`, so a poll
 // with nobody online answers with {} rather than three empty lists. Every
@@ -33,6 +34,10 @@ export interface Onlines {
 // only when something actually changed since the last one, which is why every
 // field here is optional and setNewData tests for presence before assigning.
 export interface LoadedData {
+  // Marks the last change the data has in it: what to ask for the changes
+  // since. The answer to a save leaves it out when something else has changed
+  // that this page has not loaded.
+  time?: number
   onlines?: Onlines
   maintenance?: boolean
   lastLog?: string
@@ -86,6 +91,9 @@ const Data = defineStore('Data', {
     onlines: <Onlines>{inbound: [], outbound: [], user: []},
     config: <Config>{},
     configStamp: "",
+    // The config as the server sent it with configStamp. Pages edit `config` in
+    // place, so it is no longer that once somebody has typed something.
+    storedConfig: "{}",
     inbounds: <Inbound[]>[],
     outbounds: <Outbound[]>[],
     services: <Srv[]>[],
@@ -120,14 +128,18 @@ const Data = defineStore('Data', {
       if (msg.success && msg.obj?.hasUpdate) this.update = msg.obj
     },
     setNewData(data: LoadedData) {
-      this.lastLoad = Math.floor((new Date()).getTime()/1000)
+      // Without it the page keeps the old one, and its next poll loads it all.
+      if (data.time) this.lastLoad = data.time
       if (data.subURI) this.subURI = data.subURI
       if (data.os) this.os = data.os
       // hasOwn, not truthiness: turning traffic accounting off sends false,
       // which the old test discarded, so the panel kept showing it as on until
       // the page was reloaded.
       if (Object.hasOwn(data, 'enableTraffic')) this.enableTraffic = data.enableTraffic ?? false
-      if (data.config) this.config = data.config
+      if (data.config) {
+        this.config = data.config
+        this.storedConfig = JSON.stringify(data.config)
+      }
       if (data.configStamp) this.configStamp = data.configStamp
       if (Object.hasOwn(data, 'clients')) this.clients = data.clients ?? []
       if (Object.hasOwn(data, 'inbounds')) this.inbounds = data.inbounds ?? []
@@ -155,23 +167,31 @@ const Data = defineStore('Data', {
       }
       return <Client>{}
     },
-    async save (object: string, action: string, data: unknown, initUsers?: number[]): Promise<boolean> {
+    // keepEdits is for a page that saves one part of the config and holds edits
+    // of others: a refusal then leaves them alone, and only fetches what the
+    // next attempt has to start from.
+    async save (object: string, action: string, data: unknown, initUsers?: number[], keepEdits = false): Promise<boolean> {
       const postData = {
         object: object,
         action: action,
         data: JSON.stringify(data, null, 2),
         initUsers: initUsers?.join(',') ?? undefined,
-        // Every page saves the whole config as it holds it, so a page that
-        // went stale -- open across a restore, or in another tab -- would
-        // write its old config, rules and all, over the stored one (#1374).
+        // A config is saved whole, so a page that went stale -- open across a
+        // restore, or in another tab -- would write the old one over the
+        // stored one (#1374).
         configBase: object === 'config' ? this.configStamp : undefined,
+        lu: this.lastLoad > 0 ? this.lastLoad : undefined,
       }
       const msg = await HttpUtils.post<LoadedData>('api/save', postData)
-      if (!msg.success && ['config', 'rules', 'dnsrules'].includes(object)) {
-        // Refused, most likely as stale -- a config changed since, or a
-        // reorder of rules someone else added to: fetch everything on the
-        // next poll.
+      if (!msg.success && object === 'config' && !keepEdits) {
+        // Refused, most likely as stale: fetch everything on the next poll.
         this.lastLoad = 0
+      }
+      if (!msg.success && object === 'config' && keepEdits) await this.reloadStoredConfig()
+      if (!msg.success && ['rules', 'dnsrules', 'dnsservers'].includes(object)) {
+        // Somebody else may have changed the list. Only the list is fetched:
+        // the config may hold edits the operator has not saved yet.
+        await this.reloadList(object)
       }
       if (msg.success) {
         const objectName = ['tls', 'config'].includes(object) ? object : object.substring(0, object.length - 1)
@@ -183,6 +203,19 @@ const Data = defineStore('Data', {
         this.setNewData(msg.obj)
       }
       return msg.success
+    },
+    async reloadStoredConfig (): Promise<void> {
+      const msg = await HttpUtils.get<LoadedData>('api/config')
+      if (!msg.success || !msg.obj?.config) return
+      this.storedConfig = JSON.stringify(msg.obj.config)
+      if (msg.obj.configStamp) this.configStamp = msg.obj.configStamp
+    },
+    async reloadList (object: string): Promise<void> {
+      const msg = await HttpUtils.get<LoadedData>('api/' + object)
+      if (!msg.success || !msg.obj) return
+      if (msg.obj.rules) this.rules = msg.obj.rules
+      if (msg.obj.dnsrules) this.dnsRules = msg.obj.dnsrules
+      if (msg.obj.dnsservers) this.dnsServers = msg.obj.dnsservers
     },
     // Check duplicate client name
     checkClientName (id: number, newName: string): boolean {

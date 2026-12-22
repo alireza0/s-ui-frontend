@@ -167,6 +167,7 @@ export default {
     moveUp: "上移",
     moveDown: "下移",
     sort: "排序",
+    import: "匯入",
     replace: "取代",
   },
   urlTest: {

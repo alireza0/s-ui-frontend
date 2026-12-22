@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import Data, { type LoadedData } from './data'
+import HttpUtils from '@/plugins/httputil'
 
 // checkTag and checkClientName raise a toast on a clash, which needs a mounted
 // Vue app. The tests care about the verdict, not the toast.
@@ -59,11 +60,20 @@ describe('setNewData with a partial payload', () => {
     expect(store.clients).toHaveLength(0)
   })
 
-  it('stamps the load time so the next poll can ask for changes only', () => {
+  it('keeps the mark of the last change so the next poll can ask for newer ones', () => {
     const store = Data()
     expect(store.lastLoad).toBe(0)
-    store.setNewData({} as LoadedData)
-    expect(store.lastLoad).toBeGreaterThan(0)
+    store.setNewData({ time: 7 } as LoadedData)
+    expect(store.lastLoad).toBe(7)
+  })
+
+  it('keeps the old mark when the answer to a save has none', async () => {
+    const store = Data()
+    store.setNewData({ time: 7 } as LoadedData)
+    const post = vi.spyOn(HttpUtils, 'post').mockResolvedValue({ success: true, msg: '', obj: { rules: [] } } as never)
+    await store.save('rules', 'del', 1)
+    expect(post.mock.calls[0][1]).toMatchObject({ lu: 7 })
+    expect(store.lastLoad).toBe(7)
   })
 })
 
@@ -231,5 +241,49 @@ describe('routing tables', () => {
     expect(store.checkTag('dnsserver', 2, 'public')).toBe(false)
     expect(store.checkTag('dnsserver', 1, 'public')).toBe(true)
     expect(store.checkTag('dnsserver', 0, 'other')).toBe(false)
+  })
+})
+
+// Pages edit store.config in place, so a refused save of a rule must not have
+// the next poll replace it: whatever the operator typed would be gone.
+describe('a refused save', () => {
+  const refuse = async (object: string, keepEdits = false) => {
+    const store = Data()
+    store.setNewData({ time: 7, config: { log: { level: 'info' } }, rules: [{ id: 1, name: '', rule: {} }] } as unknown as LoadedData)
+    store.config.log = { level: 'edited' }
+    vi.spyOn(HttpUtils, 'post').mockResolvedValue({ success: false, msg: 'no', obj: null } as never)
+    const get = vi.spyOn(HttpUtils, 'get').mockResolvedValue({ success: true, msg: '', obj: { rules: [{ id: 2, name: 'new', rule: {} }] } } as never)
+    await store.save(object, 'edit', {}, undefined, keepEdits)
+    return { store, get }
+  }
+
+  it('of a rule fetches the rules and leaves the config alone', async () => {
+    const { store, get } = await refuse('rules')
+    expect(get).toHaveBeenCalledWith('api/rules')
+    expect(store.rules.map(r => r.id)).toEqual([2])
+    expect(store.config.log.level).toBe('edited')
+    expect(store.lastLoad).toBeGreaterThan(0)
+  })
+
+  it('of the config fetches everything, unless the page keeps its edits', async () => {
+    expect((await refuse('config')).store.lastLoad).toBe(0)
+    expect((await refuse('config', true)).store.lastLoad).toBeGreaterThan(0)
+  })
+
+  it('of a part of the config fetches the config to try again from', async () => {
+    const store = Data()
+    store.setNewData({ config: { log: { level: 'info' } }, configStamp: 'old' } as unknown as LoadedData)
+    store.config.log = { level: 'edited' }
+    vi.spyOn(HttpUtils, 'post').mockResolvedValue({ success: false, msg: 'stale', obj: null } as never)
+    vi.spyOn(HttpUtils, 'get').mockResolvedValue({ success: true, msg: '', obj: { config: { log: { level: 'warn' } }, configStamp: 'new' } } as never)
+    await store.save('config', 'set', {}, undefined, true)
+    expect(store.configStamp).toBe('new')
+    expect(JSON.parse(store.storedConfig).log.level).toBe('warn')
+    expect(store.config.log.level).toBe('edited')
+  })
+
+  it('leaves storedConfig as the server sent it', async () => {
+    const { store } = await refuse('rules')
+    expect(JSON.parse(store.storedConfig)).toEqual({ log: { level: 'info' } })
   })
 })

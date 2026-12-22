@@ -167,6 +167,7 @@ export default {
     moveUp: "Move up",
     moveDown: "Move down",
     sort: "Reorder",
+    import: "Import",
     replace: "Replace",
   },
   urlTest: {

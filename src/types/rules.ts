@@ -31,7 +31,19 @@ export const actionKeys = [
   'sniffer',
   'timeout',
   'strategy',
-  'server'
+  'server',
+  // these have no input in the form
+  'network_strategy',
+  'fallback_delay',
+  'tls_fragment',
+  'tls_fragment_fallback_delay',
+  'tls_record_fragment',
+  'tls_spoof',
+  'tls_spoof_method',
+  'disable_cache',
+  'disable_optimistic_cache',
+  'rewrite_ttl',
+  'client_subnet',
 ]
 export interface logicalRule extends generalRule {
   type: 'logical' | 'simple'
@@ -92,4 +104,7 @@ export interface RuleRow<T = Record<string, unknown>> {
   id: number
   name: string
   rule: T
+  // Identifies the content of the row. An edit sends it back, and is refused
+  // when somebody else changed the row meanwhile.
+  stamp: string
 }

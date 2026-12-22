@@ -2,6 +2,7 @@
   <DnsVue
     v-model="dnsModal.visible"
     :visible="dnsModal.visible"
+    :saving="saving"
     :index="dnsModal.index"
     :data="dnsModal.data"
     :ts-tags="tsTags"
@@ -12,6 +13,7 @@
   <DnsRuleVue
     v-model="dnsRuleModal.visible"
     :visible="dnsRuleModal.visible"
+    :saving="saving"
     :index="dnsRuleModal.index"
     :data="dnsRuleModal.data"
     :name="dnsRuleModal.name"
@@ -204,7 +206,7 @@
             icon="mdi-file-remove"
             style="margin-inline-start:0;"
             color="warning"
-            @click="delDnsOverlay[index] = true"
+            @click="delDnsOverlay[item.id] = true"
           >
             <v-icon />
             <v-tooltip
@@ -214,7 +216,7 @@
             />
           </v-btn>
           <v-overlay
-            v-model="delDnsOverlay[index]"
+            v-model="delDnsOverlay[item.id]"
             contained
             class="align-center justify-center"
           >
@@ -228,14 +230,14 @@
                 <v-btn
                   color="error"
                   variant="outlined"
-                  @click="delDns(item.tag)"
+                  @click="delDns(item)"
                 >
                   {{ $t('yes') }}
                 </v-btn>
                 <v-btn
                   color="success"
                   variant="outlined"
-                  @click="delDnsOverlay[index] = false"
+                  @click="delDnsOverlay[item.id] = false"
                 >
                   {{ $t('no') }}
                 </v-btn>
@@ -261,7 +263,7 @@
       md="3"
       lg="2"
       :draggable="true"
-      @dragstart="onDragStart(index)"
+      @dragstart="draggedRule = row.id"
       @dragover.prevent
       @drop="onDrop(index)"
     >
@@ -273,7 +275,7 @@
       >
         <v-card-subtitle style="margin-top: -15px;">
           <v-row>
-            <v-col>{{ row.rule.type != undefined ? $t('rule.logical') + ' (' + row.rule.mode + ')' : $t('rule.simple') }}</v-col>
+            <v-col>{{ row.rule.type == 'logical' ? $t('rule.logical') + ' (' + row.rule.mode + ')' : $t('rule.simple') }}</v-col>
           </v-row>
         </v-card-subtitle>
         <v-card-text>
@@ -292,7 +294,7 @@
           <v-row>
             <v-col>{{ $t('pages.rules') }}</v-col>
             <v-col>
-              {{ row.rule.rules ? row.rule.rules.length : Object.keys(row.rule).filter(r => !actionDnsRuleKeys.includes(r)).length }}
+              {{ row.rule.rules ? row.rule.rules.length : Object.keys(row.rule).filter(r => r != 'type' && !actionDnsRuleKeys.includes(r)).length }}
             </v-col>
           </v-row>
           <v-row>
@@ -321,7 +323,7 @@
             icon="mdi-file-remove"
             style="margin-inline-start:0;"
             color="warning"
-            @click="delDnsRuleOverlay[index] = true"
+            @click="delDnsRuleOverlay[row.id] = true"
           >
             <v-icon />
             <v-tooltip
@@ -334,7 +336,7 @@
           <v-btn
             :aria-label="$t('actions.moveUp')"
             icon="mdi-arrow-up"
-            :disabled="index == 0"
+            :disabled="saving || index == 0"
             @click="moveRule(index, -1)"
           >
             <v-icon /><v-tooltip
@@ -347,7 +349,7 @@
             :aria-label="$t('actions.moveDown')"
             icon="mdi-arrow-down"
             style="margin-inline-start:0;"
-            :disabled="index == dnsRules.length - 1"
+            :disabled="saving || index == dnsRules.length - 1"
             @click="moveRule(index, 1)"
           >
             <v-icon /><v-tooltip
@@ -357,7 +359,7 @@
             />
           </v-btn>
           <v-overlay
-            v-model="delDnsRuleOverlay[index]"
+            v-model="delDnsRuleOverlay[row.id]"
             contained
             class="align-center justify-center"
           >
@@ -371,14 +373,14 @@
                 <v-btn
                   color="error"
                   variant="outlined"
-                  @click="delDnsRule(index)"
+                  @click="delDnsRule(row)"
                 >
                   {{ $t('yes') }}
                 </v-btn>
                 <v-btn
                   color="success"
                   variant="outlined"
-                  @click="delDnsRuleOverlay[index] = false"
+                  @click="delDnsRuleOverlay[row.id] = false"
                 >
                   {{ $t('no') }}
                 </v-btn>
@@ -400,11 +402,13 @@ import DnsRuleVue from '@/layouts/modals/DnsRule.vue'
 import { Config } from '@/types/config'
 import { actionDnsRuleKeys, Dns, dnsRule, DnsServer } from '@/types/dns'
 import { FindDiff } from '@/plugins/utils'
+import { useSaving } from '@/plugins/saving'
 
 // The settings at the top belong to the base config and wait for the save
 // button. Servers and rules are saved one at a time, as soon as they change.
 const oldConfig = ref(<Partial<Config>>{})
 const loading = ref(false)
+const { saving, once } = useSaving()
 
 const appConfig = computed((): Config => {
   return <Config> Data().config
@@ -471,18 +475,25 @@ const ruleSets = computed((): string[] => {
   return appConfig.value?.route?.rule_set?.map(r => r.tag) ?? []
 })
 
-let delDnsOverlay = ref(new Array<boolean>)
-let delDnsRuleOverlay = ref(new Array<boolean>)
+// By id, not by place: a poll may change the lists while a confirmation or a
+// form is open.
+const delDnsOverlay = ref<Record<number, boolean>>({})
+const delDnsRuleOverlay = ref<Record<number, boolean>>({})
 
 const dnsModal = ref({
   visible: false,
   index: -1,
+  id: 0,
+  stamp: "",
   data: "",
 })
 
 const showDnsModal = (index: number) => {
+  const server = dnsServers.value[index]
   dnsModal.value.index = index
-  dnsModal.value.data = index == -1 ? '' : JSON.stringify(dnsServers.value[index])
+  dnsModal.value.id = server?.id ?? 0
+  dnsModal.value.stamp = server?.stamp ?? ''
+  dnsModal.value.data = server ? JSON.stringify(server) : ''
   dnsModal.value.visible = true
 }
 
@@ -491,29 +502,33 @@ const closeDnsModal = () => {
 }
 
 const saveDnsModal = async (data: DnsServer) => {
-  const index = dnsModal.value.index
-  const id = index == -1 ? 0 : dnsServers.value[index].id
+  const id = dnsModal.value.id
   if (Data().checkTag('dnsserver', id, data.tag)) return
-  const success = await Data().save('dnsservers', index == -1 ? 'new' : 'edit', { ...data, id: id })
+  const success = await once(() => Data().save('dnsservers', id == 0 ? 'new' : 'edit', { ...data, id: id, stamp: dnsModal.value.stamp }))
   if (success) dnsModal.value.visible = false
 }
 
-const delDns = async (tag: string) => {
-  delDnsOverlay.value = []
-  await Data().save('dnsservers', 'del', tag)
+const delDns = async (server: DnsServerRow) => {
+  delDnsOverlay.value[server.id] = false
+  await Data().save('dnsservers', 'del', server.tag)
 }
 
 const dnsRuleModal = ref({
   visible: false,
   index: -1,
+  id: 0,
+  stamp: "",
   data: "",
   name: "",
 })
 
 const showDnsRuleModal = (index: number) => {
+  const row = dnsRules.value[index]
   dnsRuleModal.value.index = index
-  dnsRuleModal.value.data = index == -1 ? '' : JSON.stringify(dnsRules.value[index].rule)
-  dnsRuleModal.value.name = index == -1 ? '' : dnsRules.value[index].name
+  dnsRuleModal.value.id = row?.id ?? 0
+  dnsRuleModal.value.stamp = row?.stamp ?? ''
+  dnsRuleModal.value.data = row ? JSON.stringify(row.rule) : ''
+  dnsRuleModal.value.name = row?.name ?? ''
   dnsRuleModal.value.visible = true
 }
 
@@ -522,43 +537,41 @@ const closeDnsRuleModal = () => {
 }
 
 const saveDnsRuleModal = async (data: dnsRule, name: string) => {
-  const index = dnsRuleModal.value.index
-  const success = index == -1
-    ? await Data().save('dnsrules', 'new', { name: name, rule: data })
-    : await Data().save('dnsrules', 'edit', { id: dnsRules.value[index].id, name: name, rule: data })
+  const id = dnsRuleModal.value.id
+  const success = await once(() => id == 0
+    ? Data().save('dnsrules', 'new', { name: name, rule: data })
+    : Data().save('dnsrules', 'edit', { id: id, stamp: dnsRuleModal.value.stamp, name: name, rule: data }))
   if (success) dnsRuleModal.value.visible = false
 }
 
-const delDnsRule = async (index: number) => {
-  delDnsRuleOverlay.value[index] = false
-  await Data().save('dnsrules', 'del', dnsRules.value[index].id)
+const delDnsRule = async (row: DnsRuleRow) => {
+  delDnsRuleOverlay.value[row.id] = false
+  await Data().save('dnsrules', 'del', { id: row.id, stamp: row.stamp })
 }
 
-// A new order is saved at once, as the whole list of ids: the server refuses
-// it when the list it holds is not the one this page shows.
-const placeRule = async (from: number, to: number) => {
-  if (from == to || to < 0 || to >= dnsRules.value.length) return
-  const ids = dnsRules.value.map(r => r.id)
-  const [id] = ids.splice(from, 1)
+// A new order is saved at once, with the one it was made from: the server
+// refuses it when that is not the order it holds any more. The next move waits
+// for the answer, since it has to start from the new order.
+const placeRule = async (id: number, to: number) => {
+  const from = dnsRules.value.map(r => r.id)
+  const place = from.indexOf(id)
+  if (place == -1 || place == to || to < 0 || to >= from.length) return
+  const ids = from.filter(i => i != id)
   ids.splice(to, 0, id)
-  await Data().save('dnsrules', 'sort', ids)
+  await once(() => Data().save('dnsrules', 'sort', { ids: ids, from: from }))
 }
 
 // Dragging is mouse-only: HTML5 drag and drop never starts from a touch in
 // most mobile browsers, so the buttons are the way to reorder there (#1283).
-const moveRule = (index: number, delta: number) => placeRule(index, index + delta)
+const moveRule = (index: number, delta: number) => placeRule(dnsRules.value[index].id, index + delta)
 
-const draggedItemIndex = ref<number | null>(null)
-
-const onDragStart = (index: number) => {
-  draggedItemIndex.value = index
-}
+const draggedRule = ref<number | null>(null)
 
 const onDrop = (index: number) => {
-  if (draggedItemIndex.value !== null) {
-    const from = draggedItemIndex.value
-    draggedItemIndex.value = null
-    placeRule(from, index)
+  if (draggedRule.value !== null) {
+    const id = draggedRule.value
+    draggedRule.value = null
+    placeRule(id, index)
   }
 }
 </script>

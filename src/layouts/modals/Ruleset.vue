@@ -123,7 +123,7 @@
         <v-btn
           color="primary"
           variant="tonal"
-          :loading="loading"
+          :loading="saving"
           @click="saveChanges"
         >
           {{ $t('actions.save') }}
@@ -143,6 +143,8 @@ export default {
   components: { DocLink },
   props: {
     visible: { type: Boolean, required: true },
+    // The page is sending what this form gave it.
+    saving: { type: Boolean, default: false },
     data: { type: String, required: true },
     index: { type: Number, required: true },
     outTags: { type: Array as PropType<string[]>, required: true },
@@ -151,7 +153,6 @@ export default {
   data() {
     return {
       title: "add",
-      loading: false,
       rule_set: <ruleset>{},
     }
   },
@@ -214,9 +215,7 @@ export default {
       this.$emit('close')
     },
     saveChanges() {
-      this.loading = true
       this.$emit('save', this.rule_set)
-      this.loading = false
     }
   },
 }
