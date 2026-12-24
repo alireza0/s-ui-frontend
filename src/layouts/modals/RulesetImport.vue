@@ -259,6 +259,18 @@ export default {
         return parts[parts.length - 1].replace(/\.[^.]+$/, '') || url
       }
     },
+    urlToFormat(url: string): ruleset['format'] {
+      let path: string
+      try {
+        path = new URL(url).pathname
+      } catch {
+        path = url.split(/[?#]/)[0]
+      }
+      const lower = path.toLowerCase()
+      if (lower.endsWith('.srs')) return 'binary'
+      if (lower.endsWith('.json')) return 'source'
+      return this.importFormat
+    },
     close() {
       this.$emit('close')
     },
@@ -268,7 +280,10 @@ export default {
       this.importPreview = this.importRawText
         .split('\n').map(l => l.trim()).filter(l => l.length > 0 && l.startsWith('http'))
         .filter(url => { if (seen.has(url)) return false; seen.add(url); return true })
-        .map(url => ({ tag: this.urlToTag(url), url, format: this.importFormat, exists: existingTags.has(this.urlToTag(url)) }))
+        .map(url => {
+          const tag = this.urlToTag(url)
+          return { tag, url, format: this.urlToFormat(url), exists: existingTags.has(tag) }
+        })
     },
     save() {
       const toAdd = this.importPreview.filter(i => !i.exists).map(item => {
