@@ -103,6 +103,8 @@ export interface ruleset {
 export interface RuleRow<T = Record<string, unknown>> {
   id: number
   name: string
+  // A rule that is off stays in the list and is not given to sing-box.
+  enable: boolean
   rule: T
   // Identifies the content of the row. An edit sends it back, and is refused
   // when somebody else changed the row meanwhile.

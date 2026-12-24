@@ -272,7 +272,19 @@
         elevation="5"
         min-width="200"
         :title="row.name ? `${index + 1}. ${row.name}` : `${index + 1}`"
+        :class="{ 'rule-disabled': row.enable === false }"
       >
+        <template #append>
+          <v-switch
+            :model-value="row.enable !== false"
+            :disabled="saving"
+            :aria-label="$t('enable')"
+            color="success"
+            density="compact"
+            hide-details
+            @update:model-value="(val: unknown) => toggleRule(row, !!val)"
+          />
+        </template>
         <v-card-subtitle style="margin-top: -15px;">
           <v-row>
             <v-col>{{ row.rule.type == 'logical' ? $t('rule.logical') + ' (' + row.rule.mode + ')' : $t('rule.simple') }}</v-col>
@@ -549,6 +561,12 @@ const delDnsRule = async (row: DnsRuleRow) => {
   await Data().save('dnsrules', 'del', { id: row.id, stamp: row.stamp })
 }
 
+// A rule that is off keeps its place in the list, and the core is not given it.
+const toggleRule = async (row: DnsRuleRow, enable: boolean) => {
+  if ((row.enable !== false) === enable) return
+  await once(() => Data().save('dnsrules', 'edit', { ...row, enable: enable }))
+}
+
 // A new order is saved at once, with the one it was made from: the server
 // refuses it when that is not the order it holds any more. The next move waits
 // for the answer, since it has to start from the new order.
@@ -575,3 +593,9 @@ const onDrop = (index: number) => {
   }
 }
 </script>
+
+<style scoped>
+.rule-disabled {
+  opacity: 0.6;
+}
+</style>

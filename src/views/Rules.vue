@@ -350,7 +350,19 @@
         elevation="5"
         min-width="200"
         :title="ruleTitle(row, index)"
+        :class="{ 'rule-disabled': row.enable === false }"
       >
+        <template #append>
+          <v-switch
+            :model-value="row.enable !== false"
+            :disabled="saving"
+            :aria-label="$t('enable')"
+            color="success"
+            density="compact"
+            hide-details
+            @update:model-value="(val: unknown) => toggleRule(row, !!val)"
+          />
+        </template>
         <v-card-subtitle style="margin-top: -15px;">
           <v-row><v-col>{{ row.rule.type == 'logical' ? $t('rule.logical') + ' (' + row.rule.mode + ')' : $t('rule.simple') }}</v-col></v-row>
         </v-card-subtitle>
@@ -532,8 +544,8 @@ const route = computed((): RouteBlock => (appConfig.value.route as unknown as Ro
 
 const rules = computed((): RouteRuleRow[] => Data().rules)
 
-// The place of a rule is what decides it, and what sing-box reports; the name
-// says what it is for.
+// The place of a rule is what decides it, and what an error names it by; the
+// name says what it is for. Rules that are off count.
 const ruleTitle = (row: RouteRuleRow, index: number): string =>
   row.name ? `${index + 1}. ${row.name}` : `${index + 1}`
 
@@ -586,6 +598,12 @@ const saveRuleModal = async (data: RuleEntry, name: string) => {
 const delRule = async (row: RouteRuleRow) => {
   delRuleOverlay.value[row.id] = false
   await Data().save('rules', 'del', { id: row.id, stamp: row.stamp })
+}
+
+// A rule that is off keeps its place in the list, and the core is not given it.
+const toggleRule = async (row: RouteRuleRow, enable: boolean) => {
+  if ((row.enable !== false) === enable) return
+  await once(() => Data().save('rules', 'edit', { ...row, enable: enable }))
 }
 
 // Runs a save that brings the base config back, or a newer one when it is
@@ -711,3 +729,9 @@ async function savePresetRulesets(items: ruleset[], rule: RuleEntry | null) {
   }
 }
 </script>
+
+<style scoped>
+.rule-disabled {
+  opacity: 0.6;
+}
+</style>

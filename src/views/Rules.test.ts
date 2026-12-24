@@ -20,10 +20,10 @@ const open = async () => {
   setActivePinia(createPinia())
   vi.mocked(HttpUtils.post).mockReset()
   const config = { route: { final: 'a', rule_set: [{ type: 'local', tag: 'x' }, { type: 'local', tag: 'y' }] } }
-  Data().setNewData({ time: 1, config, rules: [{ id: 3, stamp: 's', name: '', rule: {} }] } as unknown as LoadedData)
+  Data().setNewData({ time: 1, config, rules: [{ id: 3, stamp: 's', name: 'n', enable: true, rule: { action: 'sniff' } }] } as unknown as LoadedData)
   const page = mount(Rules, { global: { plugins: [createVuetify({ components, directives }), i18n] } })
   await flushPromises()
-  return page.vm as unknown as Vm
+  return Object.assign(page.vm as unknown as Vm, { page })
 }
 
 describe('the rules page', () => {
@@ -48,5 +48,15 @@ describe('the rules page', () => {
     await page.delRule(Data().rules[0])
     const form = vi.mocked(HttpUtils.post).mock.calls[0][1] as { data: string }
     expect(JSON.parse(form.data)).toEqual({ id: 3, stamp: 's' })
+  })
+
+  it('turns a rule off and leaves the rest of it as it is', async () => {
+    const { page } = await open()
+    vi.mocked(HttpUtils.post).mockResolvedValue({ success: true, msg: '', obj: {} } as never)
+    await page.find(`input[aria-label="${i18n.global.t('enable')}"]`).setValue(false)
+    await flushPromises()
+    const form = vi.mocked(HttpUtils.post).mock.calls[0][1] as { object: string, action: string, data: string }
+    expect(form).toMatchObject({ object: 'rules', action: 'edit' })
+    expect(JSON.parse(form.data)).toEqual({ id: 3, stamp: 's', name: 'n', enable: false, rule: { action: 'sniff' } })
   })
 })
