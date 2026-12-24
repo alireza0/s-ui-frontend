@@ -14,16 +14,16 @@ import Rules from './Rules.vue'
 vi.mock('@/plugins/httputil', () => ({ default: { get: vi.fn(), post: vi.fn() } }))
 vi.mock('notivue', () => ({ push: { error: vi.fn(), success: vi.fn() } }))
 
-type Vm = { delRuleset: (tag: string) => Promise<void>, delRule: (row: unknown) => Promise<void> }
+type Vm = { delRuleset: (tag: string) => Promise<void> }
 
 const open = async () => {
   setActivePinia(createPinia())
   vi.mocked(HttpUtils.post).mockReset()
   const config = { route: { final: 'a', rule_set: [{ type: 'local', tag: 'x' }, { type: 'local', tag: 'y' }] } }
-  Data().setNewData({ time: 1, config, rules: [{ id: 3, stamp: 's', name: 'n', enable: true, rule: { action: 'sniff' } }] } as unknown as LoadedData)
+  Data().setNewData({ time: 1, config, rules: [] } as unknown as LoadedData)
   const page = mount(Rules, { global: { plugins: [createVuetify({ components, directives }), i18n] } })
   await flushPromises()
-  return Object.assign(page.vm as unknown as Vm, { page })
+  return page.vm as unknown as Vm
 }
 
 describe('the rules page', () => {
@@ -40,23 +40,5 @@ describe('the rules page', () => {
     answer({ success: true, msg: '', obj: { time: 2, config: { route: { final: 'a', rule_set: [{ type: 'local', tag: 'y' }] } } } })
     await deleted
     expect(Data().config.route).toEqual({ final: 'b', rule_set: [{ type: 'local', tag: 'y' }] })
-  })
-
-  it('names the content of the rule it deletes', async () => {
-    const page = await open()
-    vi.mocked(HttpUtils.post).mockResolvedValue({ success: true, msg: '', obj: {} } as never)
-    await page.delRule(Data().rules[0])
-    const form = vi.mocked(HttpUtils.post).mock.calls[0][1] as { data: string }
-    expect(JSON.parse(form.data)).toEqual({ id: 3, stamp: 's' })
-  })
-
-  it('turns a rule off and leaves the rest of it as it is', async () => {
-    const { page } = await open()
-    vi.mocked(HttpUtils.post).mockResolvedValue({ success: true, msg: '', obj: {} } as never)
-    await page.find(`input[aria-label="${i18n.global.t('enable')}"]`).setValue(false)
-    await flushPromises()
-    const form = vi.mocked(HttpUtils.post).mock.calls[0][1] as { object: string, action: string, data: string }
-    expect(form).toMatchObject({ object: 'rules', action: 'edit' })
-    expect(JSON.parse(form.data)).toEqual({ id: 3, stamp: 's', name: 'n', enable: false, rule: { action: 'sniff' } })
   })
 })

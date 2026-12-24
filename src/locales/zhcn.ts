@@ -598,6 +598,7 @@ export default {
   },
   rule: {
     name: "名称",
+    conditions: "条件",
     add: "添加规则",
     simple: "简单",
     logical: "逻辑",

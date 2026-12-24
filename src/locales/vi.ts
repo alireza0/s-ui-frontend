@@ -598,6 +598,7 @@ export default {
   },
   rule: {
     name: "Tên",
+    conditions: "Điều kiện",
     add: "Thêm Quy tắc",
     simple: "Đơn giản",
     logical: "Logic",

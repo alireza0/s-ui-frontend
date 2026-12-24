@@ -598,6 +598,7 @@ export default {
   },
   rule: {
     name: "Name",
+    conditions: "Conditions",
     add: "Add Rule",
     simple: "Simple",
     logical: "Logical",

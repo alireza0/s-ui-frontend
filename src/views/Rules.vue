@@ -333,128 +333,15 @@
     >
       {{ $t('pages.rules') }}
     </v-col>
-    <v-col
-      v-for="(row, index) in rules"
-      :key="row.id"
-      cols="12"
-      sm="4"
-      md="3"
-      lg="2"
-      :draggable="true"
-      @dragstart="draggedRule = row.id"
-      @dragover.prevent
-      @drop="onDrop(index)"
-    >
-      <v-card
-        rounded="xl"
-        elevation="5"
-        min-width="200"
-        :title="ruleTitle(row, index)"
-        :class="{ 'rule-disabled': row.enable === false }"
-      >
-        <template #append>
-          <v-switch
-            :model-value="row.enable !== false"
-            :disabled="saving"
-            :aria-label="$t('enable')"
-            color="success"
-            density="compact"
-            hide-details
-            @update:model-value="(val: unknown) => toggleRule(row, !!val)"
-          />
-        </template>
-        <v-card-subtitle style="margin-top: -15px;">
-          <v-row><v-col>{{ row.rule.type == 'logical' ? $t('rule.logical') + ' (' + row.rule.mode + ')' : $t('rule.simple') }}</v-col></v-row>
-        </v-card-subtitle>
-        <v-card-text>
-          <v-row><v-col>{{ $t('admin.action') }}</v-col><v-col>{{ row.rule.action }}</v-col></v-row>
-          <v-row><v-col>{{ $t('objects.outbound') }}</v-col><v-col>{{ row.rule.outbound ?? '-' }}</v-col></v-row>
-          <v-row><v-col>{{ $t('pages.rules') }}</v-col><v-col>{{ row.rule.rules ? row.rule.rules.length : Object.keys(row.rule).filter(r => r != 'type' && !actionKeys.includes(r)).length }}</v-col></v-row>
-          <v-row><v-col>{{ $t('rule.invert') }}</v-col><v-col>{{ $t((row.rule.invert ?? false) ? 'yes' : 'no') }}</v-col></v-row>
-        </v-card-text>
-        <v-divider />
-        <v-card-actions style="padding: 0;">
-          <v-btn
-            :aria-label="$t('actions.edit')"
-            icon="mdi-file-edit"
-            @click="showRuleModal(index)"
-          >
-            <v-icon /><v-tooltip
-              activator="parent"
-              location="top"
-              :text="$t('actions.edit')"
-            />
-          </v-btn>
-          <v-btn
-            :aria-label="$t('actions.del')"
-            icon="mdi-file-remove"
-            style="margin-inline-start:0;"
-            color="warning"
-            @click="delRuleOverlay[row.id] = true"
-          >
-            <v-icon /><v-tooltip
-              activator="parent"
-              location="top"
-              :text="$t('actions.del')"
-            />
-          </v-btn>
-          <v-spacer />
-          <v-btn
-            :aria-label="$t('actions.moveUp')"
-            icon="mdi-arrow-up"
-            :disabled="saving || index == 0"
-            @click="moveRule(index, -1)"
-          >
-            <v-icon /><v-tooltip
-              activator="parent"
-              location="top"
-              :text="$t('actions.moveUp')"
-            />
-          </v-btn>
-          <v-btn
-            :aria-label="$t('actions.moveDown')"
-            icon="mdi-arrow-down"
-            style="margin-inline-start:0;"
-            :disabled="saving || index == rules.length - 1"
-            @click="moveRule(index, 1)"
-          >
-            <v-icon /><v-tooltip
-              activator="parent"
-              location="top"
-              :text="$t('actions.moveDown')"
-            />
-          </v-btn>
-          <v-overlay
-            v-model="delRuleOverlay[row.id]"
-            contained
-            class="align-center justify-center"
-          >
-            <v-card
-              :title="$t('actions.del')"
-              rounded="lg"
-            >
-              <v-divider />
-              <v-card-text>{{ $t('confirm') }}</v-card-text>
-              <v-card-actions>
-                <v-btn
-                  color="error"
-                  variant="outlined"
-                  @click="delRule(row)"
-                >
-                  {{ $t('yes') }}
-                </v-btn>
-                <v-btn
-                  color="success"
-                  variant="outlined"
-                  @click="delRuleOverlay[row.id] = false"
-                >
-                  {{ $t('no') }}
-                </v-btn>
-              </v-card-actions>
-            </v-card>
-          </v-overlay>
-        </v-card-actions>
-      </v-card>
+    <v-col cols="12">
+      <RuleTable
+        object="rules"
+        :rows="rules"
+        :action-keys="actionKeys"
+        :saving="saving"
+        :once="once"
+        @edit="editRule"
+      />
     </v-col>
   </v-row>
 </template>
@@ -468,6 +355,7 @@ import RulesetVue from '@/layouts/modals/Ruleset.vue'
 import RulesetImport from '@/layouts/modals/RulesetImport.vue'
 import RulesetPreset from '@/layouts/modals/RulesetPreset.vue'
 import RuleImport from '@/layouts/modals/RuleImport.vue'
+import RuleTable from '@/components/RuleTable.vue'
 import { Config } from '@/types/config'
 import { actionKeys, logicalRule, rule, ruleset } from '@/types/rules'
 import { FindDiff } from '@/plugins/utils'
@@ -544,11 +432,6 @@ const route = computed((): RouteBlock => (appConfig.value.route as unknown as Ro
 
 const rules = computed((): RouteRuleRow[] => Data().rules)
 
-// The place of a rule is what decides it, and what an error names it by; the
-// name says what it is for. Rules that are off count.
-const ruleTitle = (row: RouteRuleRow, index: number): string =>
-  row.name ? `${index + 1}. ${row.name}` : `${index + 1}`
-
 const rulesets = computed((): ruleset[] => {
   const data = route.value
   if (!data) return []
@@ -572,9 +455,7 @@ const inboundTags = computed((): string[] => [
   ...(Data().endpoints?.filter(e => e.listen_port > 0).map(e => e.tag) ?? [])
 ])
 
-// By id and by tag, not by place: a poll may change the lists while a
-// confirmation or a form is open.
-const delRuleOverlay = ref<Record<number, boolean>>({})
+// By tag, not by place: a poll may change the list while a confirmation is open.
 const delRulesetOverlay = ref<Record<string, boolean>>({})
 
 const ruleModal = ref({ visible: false, index: -1, id: 0, stamp: "", data: "", name: "" })
@@ -587,6 +468,10 @@ const showRuleModal = (index: number) => {
   ruleModal.value.name = row?.name ?? ''
   ruleModal.value.visible = true
 }
+const editRule = (id: number) => {
+  const index = rules.value.findIndex(r => r.id == id)
+  if (index != -1) showRuleModal(index)
+}
 const closeRuleModal = () => { ruleModal.value.visible = false }
 const saveRuleModal = async (data: RuleEntry, name: string) => {
   const id = ruleModal.value.id
@@ -595,17 +480,6 @@ const saveRuleModal = async (data: RuleEntry, name: string) => {
     : Data().save('rules', 'edit', { id: id, stamp: ruleModal.value.stamp, name: name, rule: data }))
   if (success) ruleModal.value.visible = false
 }
-const delRule = async (row: RouteRuleRow) => {
-  delRuleOverlay.value[row.id] = false
-  await Data().save('rules', 'del', { id: row.id, stamp: row.stamp })
-}
-
-// A rule that is off keeps its place in the list, and the core is not given it.
-const toggleRule = async (row: RouteRuleRow, enable: boolean) => {
-  if ((row.enable !== false) === enable) return
-  await once(() => Data().save('rules', 'edit', { ...row, enable: enable }))
-}
-
 // Runs a save that brings the base config back, or a newer one when it is
 // refused, and puts the edits this page has not saved yet on top of it.
 const savePart = async (send: () => Promise<boolean>): Promise<boolean> => {
@@ -651,31 +525,6 @@ const saveRulesetModal = async (data:ruleset) => {
 const delRuleset = async (tag: string) => {
   delRulesetOverlay.value[tag] = false
   await once(() => saveRulesets(rulesets.value.filter(rs => rs.tag != tag)))
-}
-
-// A new order is saved at once, with the one it was made from: the server
-// refuses it when that is not the order it holds any more. The next move waits
-// for the answer, since it has to start from the new order.
-const placeRule = async (id: number, to: number) => {
-  const from = rules.value.map(r => r.id)
-  const place = from.indexOf(id)
-  if (place == -1 || place == to || to < 0 || to >= from.length) return
-  const ids = from.filter(i => i != id)
-  ids.splice(to, 0, id)
-  await once(() => Data().save('rules', 'sort', { ids: ids, from: from }))
-}
-
-// Dragging is mouse-only: HTML5 drag and drop never starts from a touch in
-// most mobile browsers, so the buttons are the way to reorder there (#1283).
-const moveRule = (index: number, delta: number) => placeRule(rules.value[index].id, index + delta)
-
-const draggedRule = ref<number | null>(null)
-const onDrop = (index: number) => {
-  if (draggedRule.value !== null) {
-    const id = draggedRule.value
-    draggedRule.value = null
-    placeRule(id, index)
-  }
 }
 
 // Rules come with the rule-sets they match on, and sometimes a final outbound,
@@ -729,9 +578,3 @@ async function savePresetRulesets(items: ruleset[], rule: RuleEntry | null) {
   }
 }
 </script>
-
-<style scoped>
-.rule-disabled {
-  opacity: 0.6;
-}
-</style>
