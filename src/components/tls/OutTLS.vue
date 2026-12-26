@@ -532,7 +532,7 @@ export default {
     return {
       menu: false,
       usePath: outbound?.tls?.certificate? 1:0,
-      useEchPath: outbound?.tls.ech?.config? 1:0,
+      useEchPath: outbound?.tls?.ech?.config? 1:0,
       defaults: defaultOutTls,
       alpn: [
         { title: "H3", value: 'h3' },
@@ -580,7 +580,7 @@ export default {
     // follow. The computed returns the same object, so edits reach the parent.
     holder(): TlsHolder { return <TlsHolder>this.$props.outbound },
     tls(): oTls {
-      return <oTls> this.holder.tls
+      return <oTls> (this.holder.tls ?? {})
     },
     tlsEnable: {
       get() { return Object.hasOwn(this.tls, 'enabled') ? this.tls.enabled : false },
