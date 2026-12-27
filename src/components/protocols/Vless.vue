@@ -26,6 +26,7 @@
     </v-row>
     <v-row>
       <v-col
+        v-if="shown(data, 'packet_encoding')"
         cols="12"
         sm="6"
         md="4"
@@ -38,6 +39,7 @@
         />
       </v-col>
       <v-col
+        v-if="shown(data, 'network')"
         cols="12"
         sm="6"
         md="4"
@@ -45,6 +47,13 @@
         <Network :data="model" />
       </v-col>
     </v-row>
+    <v-card-actions>
+      <v-spacer />
+      <OptionsMenu
+        :label="$t('optionsOf', { name: 'VLESS' })"
+        :options="menuOptions"
+      />
+    </v-card-actions>
   </v-card>
 </template>
 
@@ -52,6 +61,9 @@
 import { computed } from 'vue'
 import Network from '@/components/Network.vue'
 import { Outbound } from '@/types/outbounds'
+import OptionsMenu from '@/components/OptionsMenu.vue'
+import { FormOption, fieldOption, shown } from '@/plugins/formOptions'
+import { i18n } from '@/locales'
 
 // Outbound VLESS; the network field is owned by the Network child.
 interface VlessData {
@@ -73,4 +85,9 @@ const packet_encoding = computed({
   get: (): string => data.value.packet_encoding != undefined ? data.value.packet_encoding : 'none',
   set: (newValue: string) => { data.value.packet_encoding = newValue != "none" ? newValue : undefined },
 })
+
+const menuOptions = computed((): FormOption[] => [
+  fieldOption(data.value, i18n.global.t('types.vless.udpEnc'), 'packet_encoding'),
+  fieldOption(data.value, i18n.global.t('network'), 'network'),
+])
 </script>

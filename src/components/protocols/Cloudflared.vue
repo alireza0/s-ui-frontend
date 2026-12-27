@@ -14,6 +14,7 @@
         />
       </v-col>
       <v-col
+        v-if="shown(data, 'protocol')"
         cols="12"
         sm="6"
         md="4"
@@ -24,12 +25,13 @@
           :label="$t('types.cloudflared.protocol')"
           :items="protocols"
           clearable
-          @click:clear="delete data.protocol"
+          @click:clear="data.protocol = undefined"
         />
       </v-col>
     </v-row>
     <v-row>
       <v-col
+        v-if="shown(data, 'ha_connections')"
         cols="12"
         sm="6"
         md="4"
@@ -43,6 +45,7 @@
         />
       </v-col>
       <v-col
+        v-if="shown(data, 'edge_ip_version')"
         cols="12"
         sm="6"
         md="4"
@@ -53,10 +56,11 @@
           :label="$t('types.cloudflared.edgeIpVersion')"
           :items="edgeIpVersions"
           clearable
-          @click:clear="delete data.edge_ip_version"
+          @click:clear="data.edge_ip_version = undefined"
         />
       </v-col>
       <v-col
+        v-if="shown(data, 'datagram_version')"
         cols="12"
         sm="6"
         md="4"
@@ -67,12 +71,13 @@
           :label="$t('types.cloudflared.datagramVersion')"
           :items="datagramVersions"
           clearable
-          @click:clear="delete data.datagram_version"
+          @click:clear="data.datagram_version = undefined"
         />
       </v-col>
     </v-row>
     <v-row>
       <v-col
+        v-if="shown(data, 'region')"
         cols="12"
         sm="6"
         md="4"
@@ -82,10 +87,11 @@
           :label="$t('types.cloudflared.region')"
           hide-details
           clearable
-          @click:clear="delete data.region"
+          @click:clear="data.region = undefined"
         />
       </v-col>
       <v-col
+        v-if="shown(data, 'grace_period')"
         cols="12"
         sm="6"
         md="4"
@@ -96,10 +102,11 @@
           hide-details
           clearable
           placeholder="30s"
-          @click:clear="delete data.grace_period"
+          @click:clear="data.grace_period = undefined"
         />
       </v-col>
       <v-col
+        v-if="shown(data, 'post_quantum')"
         cols="12"
         sm="6"
         md="4"
@@ -112,12 +119,22 @@
         />
       </v-col>
     </v-row>
+    <v-card-actions>
+      <v-spacer />
+      <OptionsMenu
+        :label="$t('optionsOf', { name: 'Cloudflared' })"
+        :options="menuOptions"
+      />
+    </v-card-actions>
   </v-card>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Inbound } from '@/types/inbounds'
+import OptionsMenu from '@/components/OptionsMenu.vue'
+import { FormOption, fieldOption, shown } from '@/plugins/formOptions'
+import { i18n } from '@/locales'
 
 // Cloudflared is inbound only; every option besides the token is optional and
 // is removed rather than written out when cleared.
@@ -163,4 +180,14 @@ const haConnections = computed({
   get: (): number => data.value.ha_connections ?? 0,
   set: (v: number) => { data.value.ha_connections = v > 0 ? v : undefined },
 })
+
+const menuOptions = computed((): FormOption[] => [
+  fieldOption(data.value, i18n.global.t('types.cloudflared.protocol'), 'protocol', 'auto'),
+  fieldOption(data.value, i18n.global.t('types.cloudflared.haConnections'), 'ha_connections'),
+  fieldOption(data.value, i18n.global.t('types.cloudflared.edgeIpVersion'), 'edge_ip_version', 0),
+  fieldOption(data.value, i18n.global.t('types.cloudflared.datagramVersion'), 'datagram_version'),
+  fieldOption(data.value, i18n.global.t('types.cloudflared.region'), 'region', ''),
+  fieldOption(data.value, i18n.global.t('types.cloudflared.gracePeriod'), 'grace_period', '30s'),
+  fieldOption(data.value, i18n.global.t('types.cloudflared.postQuantum'), 'post_quantum', true),
+])
 </script>

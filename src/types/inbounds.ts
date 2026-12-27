@@ -257,10 +257,10 @@ const defaultValues: Record<InType, Inbound> = {
   vless: <VLESS>{ type: InTypes.VLESS, tls_id: 0, transport: {} },
   // No padding_scheme: empty means the core default, which follows the library.
   anytls: <AnyTls>{ type: InTypes.AnyTls, tls_id: 0 },
-  tun: <Tun>{ type: InTypes.Tun, mtu: 9000, stack: 'system', udp_timeout: '5m', auto_route: false },
+  tun: <Tun>{ type: InTypes.Tun, mtu: 9000, stack: 'system' },
   redirect: <Redirect>{ type: InTypes.Redirect },
   tproxy: <TProxy>{ type: InTypes.TProxy },
-  cloudflared: <Cloudflared>{ type: InTypes.Cloudflared, token: '', protocol: 'auto' },
+  cloudflared: <Cloudflared>{ type: InTypes.Cloudflared, token: '' },
 }
 
 // Secrets sing-box requires on the inbound itself (as opposed to per-client

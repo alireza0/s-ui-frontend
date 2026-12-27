@@ -23,6 +23,7 @@
         />
       </v-col>
       <v-col
+        v-if="shown(data, 'network')"
         cols="12"
         sm="6"
         md="4"
@@ -30,6 +31,7 @@
         <Network :data="model" />
       </v-col>
       <v-col
+        v-if="shown(data, 'udp_relay_mode')"
         cols="12"
         sm="6"
         md="4"
@@ -40,10 +42,11 @@
           label="UDP Relay Mode"
           :items="['native', 'quic']"
           clearable
-          @click:clear="delete data.udp_relay_mode"
+          @click:clear="data.udp_relay_mode = undefined"
         />
       </v-col>
       <v-col
+        v-if="shown(data, 'udp_over_stream')"
         cols="12"
         sm="6"
         md="4"
@@ -58,6 +61,7 @@
     </v-row>
     <v-row>
       <v-col
+        v-if="shown(data, 'congestion_control')"
         cols="12"
         sm="6"
         md="4"
@@ -70,6 +74,7 @@
         />
       </v-col>
       <v-col
+        v-if="shown(data, 'zero_rtt_handshake')"
         cols="12"
         sm="6"
         md="4"
@@ -84,7 +89,7 @@
     </v-row>
     <v-row>
       <v-col
-        v-if="direction == 'in'"
+        v-if="direction == 'in' && shown(data, 'auth_timeout')"
         cols="12"
         sm="6"
         md="4"
@@ -99,6 +104,7 @@
         />
       </v-col>
       <v-col
+        v-if="shown(data, 'heartbeat')"
         cols="12"
         sm="6"
         md="4"
@@ -113,6 +119,22 @@
         />
       </v-col>
     </v-row>
+    <v-alert
+      v-if="direction == 'out' && data.udp_over_stream && data.udp_relay_mode"
+      type="warning"
+      variant="tonal"
+      density="compact"
+      class="my-2"
+    >
+      {{ $t('types.tuic.udpConflict') }}
+    </v-alert>
+    <v-card-actions>
+      <v-spacer />
+      <OptionsMenu
+        :label="$t('optionsOf', { name: 'TUIC' })"
+        :options="menuOptions"
+      />
+    </v-card-actions>
     <QuicFields
       :data="model"
       quic
@@ -126,6 +148,9 @@ import QuicFields from '@/components/QuicFields.vue'
 import Network from '@/components/Network.vue'
 import { Inbound } from '@/types/inbounds'
 import { Outbound } from '@/types/outbounds'
+import OptionsMenu from '@/components/OptionsMenu.vue'
+import { FormOption, fieldOption, shown } from '@/plugins/formOptions'
+import { i18n } from '@/locales'
 
 // One form serves both directions, so it takes the widest shape either side
 // can hold: only the outbound side carries the client credentials and the UDP
@@ -150,7 +175,7 @@ const model = defineModel<Inbound | Outbound>('data', { required: true })
 // returns the same object, so edits still reach the parent.
 const data = computed(() => model.value as unknown as TuicData)
 
-defineProps<{
+const props = defineProps<{
   direction: 'in' | 'out'
 }>()
 
@@ -160,11 +185,25 @@ const congestion_controls = [
 
 const auth_timeout = computed({
   get: (): number | '' => data.value.auth_timeout ? parseInt(data.value.auth_timeout.replace('s','')) : '',
-  set: (newValue:number) => { data.value.auth_timeout = newValue ? newValue + 's' : '' },
+  set: (newValue:number) => { data.value.auth_timeout = newValue ? newValue + 's' : undefined },
 })
 
 const heartbeat = computed({
   get: (): number | '' => data.value.heartbeat ? parseInt(data.value.heartbeat.replace('s','')) : '',
-  set: (newValue:number) => { data.value.heartbeat = newValue ? newValue + 's' : '' },
+  set: (newValue:number) => { data.value.heartbeat = newValue ? newValue + 's' : undefined },
 })
+
+const menuOptions = computed((): FormOption[] => [
+  ...(props.direction == 'out' ? [
+    fieldOption(data.value, i18n.global.t('network'), 'network'),
+    fieldOption(data.value, 'UDP Relay Mode', 'udp_relay_mode', 'native'),
+    fieldOption(data.value, 'UDP Over Stream', 'udp_over_stream', true),
+  ] : []),
+  fieldOption(data.value, i18n.global.t('types.tuic.congControl'), 'congestion_control', 'cubic'),
+  fieldOption(data.value, 'Zero-RTT Handshake', 'zero_rtt_handshake', true),
+  ...(props.direction == 'in' ? [
+    fieldOption(data.value, i18n.global.t('types.tuic.authTimeout'), 'auth_timeout', '3s'),
+  ] : []),
+  fieldOption(data.value, i18n.global.t('types.tuic.hb'), 'heartbeat', '10s'),
+])
 </script>

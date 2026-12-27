@@ -7,6 +7,7 @@
     <template v-if="direction === 'in'">
       <v-row>
         <v-col
+          v-if="shown(data, 'network')"
           cols="12"
           sm="6"
           md="4"
@@ -14,6 +15,7 @@
           <Network :data="data" />
         </v-col>
         <v-col
+          v-if="shown(data, 'quic_congestion_control')"
           cols="12"
           sm="6"
           md="4"
@@ -24,7 +26,7 @@
             :label="$t('types.naive.quicCongestion')"
             :items="inbCngs"
             clearable
-            @click:clear="delete data.quic_congestion_control"
+            @click:clear="data.quic_congestion_control = undefined"
           />
         </v-col>
       </v-row>
@@ -58,6 +60,7 @@
       </v-row>
       <v-row>
         <v-col
+          v-if="shown(data, 'insecure_concurrency')"
           cols="12"
           sm="6"
           md="4"
@@ -71,6 +74,7 @@
           />
         </v-col>
         <v-col
+          v-if="shown(data, 'udp_over_tcp')"
           cols="12"
           sm="6"
           md="4"
@@ -85,6 +89,7 @@
       </v-row>
       <v-row v-if="direction === 'out'">
         <v-col
+          v-if="shown(data, 'quic', 'quic_congestion_control')"
           cols="12"
           sm="6"
           md="4"
@@ -108,12 +113,19 @@
             :label="$t('types.naive.quicCongestion')"
             :items="outCngs"
             clearable
-            @click:clear="delete data.quic_congestion_control"
+            @click:clear="data.quic_congestion_control = undefined"
           />
         </v-col>
       </v-row>
       <Headers :data="extra_headers" />
     </template>
+    <v-card-actions>
+      <v-spacer />
+      <OptionsMenu
+        :label="$t('optionsOf', { name: 'Naive' })"
+        :options="menuOptions"
+      />
+    </v-card-actions>
   </v-card>
 </template>
 
@@ -123,6 +135,9 @@ import Network from '@/components/Network.vue'
 import Headers from '@/components/Headers.vue'
 import { Inbound } from '@/types/inbounds'
 import { Outbound } from '@/types/outbounds'
+import OptionsMenu from '@/components/OptionsMenu.vue'
+import { FormOption, fieldOption, shown } from '@/plugins/formOptions'
+import { i18n } from '@/locales'
 
 // One form serves both directions, so it takes the widest shape either side
 // can hold: the inbound side only picks a congestion control, while the
@@ -154,7 +169,7 @@ const model = defineModel<Inbound | Outbound>('data', { required: true })
 // returns the same object, so edits still reach the parent.
 const data = computed(() => model.value as unknown as NaiveData)
 
-defineProps<{
+const props = defineProps<{
   direction: 'in' | 'out' | 'out_json'
 }>()
 
@@ -211,4 +226,18 @@ const extra_headers = computed((): HeadersView => {
     }
   })
 })
+
+const menuOptions = computed((): FormOption[] => [
+  ...(props.direction == 'in' ? [
+    fieldOption(data.value, i18n.global.t('network'), 'network'),
+    fieldOption(data.value, i18n.global.t('types.naive.quicCongestion'), 'quic_congestion_control'),
+  ] : []),
+  ...(props.direction != 'in' ? [
+    fieldOption(data.value, i18n.global.t('types.naive.insecureConcurrency'), 'insecure_concurrency', 0),
+    fieldOption(data.value, i18n.global.t('types.naive.udpOverTcp'), 'udp_over_tcp', { enabled: true }),
+  ] : []),
+  ...(props.direction == 'out' ? [
+    fieldOption(data.value, i18n.global.t('types.naive.quic'), 'quic', true, ['quic_congestion_control']),
+  ] : []),
+])
 </script>

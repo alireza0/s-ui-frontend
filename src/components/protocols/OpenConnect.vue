@@ -122,6 +122,7 @@
     </v-row>
     <v-row>
       <v-col
+        v-if="shown(data, 'system')"
         cols="12"
         sm="6"
         md="4"
@@ -134,6 +135,7 @@
         />
       </v-col>
       <v-col
+        v-if="shown(data, 'no_udp')"
         cols="12"
         sm="6"
         md="4"
@@ -146,6 +148,7 @@
         />
       </v-col>
       <v-col
+        v-if="shown(data, 'ipv6_disabled')"
         cols="12"
         sm="6"
         md="4"
@@ -216,6 +219,7 @@
                 hide-details
               />
             </v-list-item>
+            <OptionItems :options="menuOptions" />
           </v-list>
         </v-card>
       </v-menu>
@@ -227,6 +231,9 @@
 import { computed, ref } from 'vue'
 import { Endpoint } from '@/types/endpoints'
 import RandomUtil from '@/plugins/randomUtil'
+import OptionItems from '@/components/OptionItems.vue'
+import { FormOption, fieldOption, shown } from '@/plugins/formOptions'
+import { i18n } from '@/locales'
 
 // Only the OpenConnect endpoint fields this form edits.
 interface OpenConnectData {
@@ -314,4 +321,10 @@ const optionUdpTimeout = computed({
     else delete data.value.udp_timeout
   },
 })
+
+const menuOptions = computed((): FormOption[] => [
+  fieldOption(data.value, i18n.global.t('types.openconnect.system'), 'system', true),
+  fieldOption(data.value, i18n.global.t('types.openconnect.noUdp'), 'no_udp', true),
+  fieldOption(data.value, i18n.global.t('types.openconnect.ipv6Disabled'), 'ipv6_disabled', true),
+])
 </script>

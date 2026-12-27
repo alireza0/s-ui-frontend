@@ -25,6 +25,7 @@ export default {
   version: "Version",
   email: "Email",
   commaSeparated: "(comma separated)",
+  optionsOf: "{name} Options",
   count: "Count",
   template: "Template",
   editor: "Editor",
@@ -448,6 +449,7 @@ export default {
     },
     tuic: {
       congControl: "Congestion Control",
+      udpConflict: "UDP Over Stream cannot be used with a UDP Relay Mode: sing-box refuses the two together. Turn one of them off.",
       authTimeout: "Authentication Timeout",
       hb: "Heartbeat",
     },

@@ -5,6 +5,7 @@
     </v-card-subtitle>
     <v-row v-if="direction == 'in'">
       <v-col
+        v-if="shown(data, 'padding_scheme')"
         cols="12"
         sm="8"
       >
@@ -60,6 +61,7 @@
         />
       </v-col>
       <v-col
+        v-if="shown(data, 'idle_session_check_interval')"
         cols="12"
         sm="6"
         md="4"
@@ -74,6 +76,7 @@
         />
       </v-col>
       <v-col
+        v-if="shown(data, 'idle_session_timeout')"
         cols="12"
         sm="6"
         md="4"
@@ -88,6 +91,7 @@
         />
       </v-col>
       <v-col
+        v-if="shown(data, 'min_idle_session')"
         cols="12"
         sm="6"
         md="4"
@@ -101,6 +105,13 @@
         />
       </v-col>
     </v-row>
+    <v-card-actions>
+      <v-spacer />
+      <OptionsMenu
+        :label="$t('optionsOf', { name: 'AnyTLS' })"
+        :options="menuOptions"
+      />
+    </v-card-actions>
   </v-card>
 </template>
 
@@ -109,6 +120,9 @@ import { computed } from 'vue'
 import { Inbound } from '@/types/inbounds'
 import { Outbound } from '@/types/outbounds'
 import { DefaultPaddingScheme, generatePaddingScheme, paddingSchemeMode } from '@/plugins/paddingScheme'
+import OptionsMenu from '@/components/OptionsMenu.vue'
+import { FormOption, fieldOption, shown } from '@/plugins/formOptions'
+import { i18n } from '@/locales'
 
 // One form serves both directions: the inbound side carries the padding
 // scheme, the outbound side the password and the idle session tuning.
@@ -129,7 +143,7 @@ const model = defineModel<Inbound | Outbound>('data', { required: true })
 // returns the same object, so edits still reach the parent.
 const data = computed(() => model.value as unknown as AnyTlsData)
 
-defineProps<{
+const props = defineProps<{
   direction: 'in' | 'out' | 'out_json'
 }>()
 
@@ -175,4 +189,15 @@ const minIdle = computed({
   get: (): number => data.value.min_idle_session != undefined ? data.value.min_idle_session : 0,
   set: (v: number) => { data.value.min_idle_session = v > 0 ? v : undefined },
 })
+
+const menuOptions = computed((): FormOption[] => [
+  ...(props.direction == 'in' ? [
+    fieldOption(data.value, 'Padding scheme', 'padding_scheme'),
+  ] : []),
+  ...(props.direction != 'in' ? [
+    fieldOption(data.value, i18n.global.t('types.anytls.idleInterval'), 'idle_session_check_interval', '30s'),
+    fieldOption(data.value, i18n.global.t('types.anytls.idleTimeout'), 'idle_session_timeout', '30s'),
+    fieldOption(data.value, i18n.global.t('types.anytls.minIdle'), 'min_idle_session', 0),
+  ] : []),
+])
 </script>

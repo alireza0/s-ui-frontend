@@ -31,6 +31,7 @@
     </v-row>
     <v-row>
       <v-col
+        v-if="shown(data, 'obfs')"
         cols="12"
         sm="6"
         md="4"
@@ -42,7 +43,7 @@
         />
       </v-col>
       <v-col
-        v-if="direction=='out'"
+        v-if="direction=='out' && shown(data, 'auth_str')"
         cols="12"
         sm="6"
         md="4"
@@ -56,7 +57,7 @@
     </v-row>
     <v-row>
       <v-col
-        v-if="direction=='out'"
+        v-if="direction=='out' && shown(data, 'network')"
         cols="12"
         sm="6"
         md="4"
@@ -116,6 +117,7 @@
                 hide-details
               />
             </v-list-item>
+            <OptionItems :options="menuOptions" />
           </v-list>
         </v-card>
       </v-menu>
@@ -133,6 +135,9 @@ import QuicFields from '@/components/QuicFields.vue'
 import Network from '@/components/Network.vue'
 import { Inbound } from '@/types/inbounds'
 import { Outbound } from '@/types/outbounds'
+import OptionItems from '@/components/OptionItems.vue'
+import { FormOption, fieldOption, shown } from '@/plugins/formOptions'
+import { i18n } from '@/locales'
 
 // One form serves both directions, so it takes the widest shape either side
 // can hold: only the outbound side carries the auth string, the port hopping
@@ -157,7 +162,7 @@ const model = defineModel<Inbound | Outbound>('data', { required: true })
 // returns the same object, so edits still reach the parent.
 const data = computed(() => model.value as unknown as HysteriaData)
 
-defineProps<{
+const form = defineProps<{
   direction: 'in' | 'out' | 'out_json'
 }>()
 
@@ -198,4 +203,12 @@ const up_mbps = computed({
   get: (): number => data.value.up_mbps ? data.value.up_mbps : 0,
   set: (newValue: number) => { data.value.up_mbps = newValue > 0 ? newValue : 0 },
 })
+
+const menuOptions = computed((): FormOption[] => [
+  fieldOption(data.value, i18n.global.t('types.hy.obfs'), 'obfs', ''),
+  ...(form.direction == 'out' ? [
+    fieldOption(data.value, i18n.global.t('types.hy.auth'), 'auth_str', ''),
+    fieldOption(data.value, i18n.global.t('network'), 'network'),
+  ] : []),
+])
 </script>

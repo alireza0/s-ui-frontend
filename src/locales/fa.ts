@@ -25,6 +25,7 @@ export default {
   version: "نسخه",
   email: "ایمیل",
   commaSeparated: "(جداشده با کاما)",
+  optionsOf: "گزینه‌های {name}",
   count: "تعداد",
   template: "الگو",
   editor: "ویرایشگر",
@@ -448,6 +449,7 @@ export default {
     },
     tuic: {
       congControl: "کنترل ازدحام",
+      udpConflict: "UDP Over Stream همراه با UDP Relay Mode قابل استفاده نیست و sing-box این دو را با هم نمی‌پذیرد. یکی را خاموش کنید.",
       authTimeout: "مهلت احراز هویت",
       hb: "ضربان قلب",
     },

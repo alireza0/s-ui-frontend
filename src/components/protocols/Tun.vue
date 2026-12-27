@@ -15,6 +15,7 @@
     </v-row>
     <v-row>
       <v-col
+        v-if="shown(data, 'interface_name')"
         cols="12"
         sm="6"
         md="4"
@@ -25,10 +26,11 @@
           placeholder="tun0"
           hide-details
           clearable
-          @click:clear="delete data.interface_name"
+          @click:clear="data.interface_name = undefined"
         />
       </v-col>
       <v-col
+        v-if="shown(data, 'mtu')"
         cols="12"
         sm="6"
         md="4"
@@ -40,9 +42,8 @@
           hide-details
         />
       </v-col>
-    </v-row>
-    <v-row>
       <v-col
+        v-if="shown(data, 'udp_timeout')"
         cols="12"
         sm="6"
         md="4"
@@ -57,6 +58,7 @@
         />
       </v-col>
       <v-col
+        v-if="shown(data, 'stack', 'endpoint_independent_nat')"
         cols="12"
         sm="6"
         md="4"
@@ -84,6 +86,7 @@
     </v-row>
     <v-row>
       <v-col
+        v-if="shown(data, 'auto_route', 'auto_redirect', 'strict_route', 'exclude_mptcp', 'auto_redirect_iproute2_fallback_rule_index', 'route_address', 'route_exclude_address')"
         cols="12"
         sm="6"
         md="4"
@@ -173,12 +176,22 @@
         />
       </v-col>
     </v-row>
+    <v-card-actions>
+      <v-spacer />
+      <OptionsMenu
+        :label="$t('optionsOf', { name: 'Tun' })"
+        :options="menuOptions"
+      />
+    </v-card-actions>
   </v-card>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Inbound } from '@/types/inbounds'
+import OptionsMenu from '@/components/OptionsMenu.vue'
+import { FormOption, fieldOption, shown } from '@/plugins/formOptions'
+import { i18n } from '@/locales'
 
 // Only the Tun inbound fields this form reads or writes.
 interface TunData {
@@ -256,4 +269,12 @@ const fallbackRuleIndex = computed({
     data.value.auto_redirect_iproute2_fallback_rule_index = val
   },
 })
+
+const menuOptions = computed((): FormOption[] => [
+  fieldOption(data.value, i18n.global.t('types.tun.ifName'), 'interface_name', ''),
+  fieldOption(data.value, 'MTU', 'mtu', 9000),
+  fieldOption(data.value, 'UDP timeout', 'udp_timeout', '5m'),
+  fieldOption(data.value, 'Stack', 'stack', 'system', ['endpoint_independent_nat']),
+  fieldOption(data.value, 'Auto Route', 'auto_route', true, ['auto_redirect', 'strict_route', 'exclude_mptcp', 'auto_redirect_iproute2_fallback_rule_index', 'route_address', 'route_exclude_address']),
+])
 </script>

@@ -2,7 +2,7 @@
   <v-card subtitle="Hysteria2">
     <v-row>
       <v-col
-        v-if="direction == 'in'"
+        v-if="direction == 'in' && shown(data, 'ignore_client_bandwidth')"
         cols="12"
         sm="6"
         md="4"
@@ -15,7 +15,7 @@
         />
       </v-col>
       <v-col
-        v-if="!data.ignore_client_bandwidth"
+        v-if="!data.ignore_client_bandwidth && shown(data, 'up_mbps', 'down_mbps')"
         cols="12"
         sm="6"
         md="4"
@@ -30,7 +30,7 @@
         />
       </v-col>
       <v-col
-        v-if="!data.ignore_client_bandwidth"
+        v-if="!data.ignore_client_bandwidth && shown(data, 'up_mbps', 'down_mbps')"
         cols="12"
         sm="6"
         md="4"
@@ -242,6 +242,7 @@
           />
         </v-col>
         <v-col
+          v-if="shown(data, 'network')"
           cols="12"
           sm="6"
           md="4"
@@ -367,6 +368,7 @@
                 hide-details
               />
             </v-list-item>
+            <OptionItems :options="menuOptions" />
           </v-list>
         </v-card>
       </v-menu>
@@ -392,6 +394,8 @@ import { durationSeconds, hopIntervalConflict } from '@/plugins/hopInterval'
 import { i18n } from '@/locales'
 import { Inbound, Hysteria2Obfs } from '@/types/inbounds'
 import { Outbound, Hysteria2Realm as Realm } from '@/types/outbounds'
+import OptionItems from '@/components/OptionItems.vue'
+import { FormOption, fieldOption, shown } from '@/plugins/formOptions'
 
 // The masquerade is either a bare URL string or one of the object forms; the
 // type field picks which of the object fields apply.
@@ -565,4 +569,16 @@ const optionParrot = computed({
   get: (): boolean => data.value.disable_chrome_parrot != undefined,
   set: (v: boolean) => { data.value.disable_chrome_parrot = v ? true : undefined },
 })
+
+const menuOptions = computed((): FormOption[] => [
+  ...(options.direction == 'in' ? [
+    fieldOption(data.value, i18n.global.t('types.hy.ignoreBw'), 'ignore_client_bandwidth', true),
+  ] : []),
+  ...(!data.value.ignore_client_bandwidth ? [
+    fieldOption(data.value, i18n.global.t('stats.upload') + ' / ' + i18n.global.t('stats.download'), 'up_mbps', undefined, ['down_mbps']),
+  ] : []),
+  ...(options.direction != 'in' ? [
+    fieldOption(data.value, i18n.global.t('network'), 'network'),
+  ] : []),
+])
 </script>

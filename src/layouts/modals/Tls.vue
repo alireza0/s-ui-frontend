@@ -211,6 +211,7 @@
             </v-row>
             <v-row>
               <v-col
+                v-if="shown(outTls, 'disable_sni')"
                 cols="12"
                 sm="6"
                 md="4"
@@ -223,6 +224,7 @@
                 />
               </v-col>
               <v-col
+                v-if="shown(outTls, 'insecure')"
                 cols="12"
                 sm="6"
                 md="4"
@@ -653,6 +655,7 @@
                         hide-details
                       />
                     </v-list-item>
+                    <OptionItems :options="menuOptions" />
                   </template>
                   <template v-else>
                     <v-list-item>
@@ -707,6 +710,8 @@
 <script lang="ts">
 import { tls, iTls, defaultInTls, oTls, defaultOutTls, spoofMethods } from '@/types/tls'
 import DocLink from '@/components/DocLink.vue'
+import OptionItems from '@/components/OptionItems.vue'
+import { FormOption, fieldOption, shown } from '@/plugins/formOptions'
 import EchVue from '@/components/tls/Ech.vue'
 import HttpUtils from '@/plugins/httputil'
 import { push } from 'notivue'
@@ -714,7 +719,7 @@ import { i18n } from '@/locales'
 import RandomUtil from '@/plugins/randomUtil'
 import type { PropType } from 'vue'
 export default {
-  components: { DocLink, EchVue },
+  components: { DocLink, EchVue, OptionItems },
   props: {
     visible: { type: Boolean, required: true },
     data: { type: String, required: true },
@@ -811,6 +816,12 @@ export default {
     keyText: {
       get(): string { return this.inTls.key ? this.inTls.key.join('\n') : '' },
       set(v:string) { this.inTls.key = v.split('\n') }
+    },
+    menuOptions(): FormOption[] {
+      return [
+        fieldOption(this.outTls, this.$t('tls.disableSni'), 'disable_sni', true),
+        fieldOption(this.outTls, this.$t('tls.insecure'), 'insecure', true),
+      ]
     },
     disableSni: {
       get() { return this.outTls.disable_sni ?? false },
@@ -954,6 +965,7 @@ export default {
     },
   },
   methods: {
+    shown,
     switchClientTls(isPath: boolean) {
       if (isPath) {
         this.inTls.client_certificate = undefined

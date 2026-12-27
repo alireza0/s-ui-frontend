@@ -25,6 +25,7 @@ export default {
   version: "Phiên bản",
   email: "Email",
   commaSeparated: "(được phân tách bằng dấu phẩy)",
+  optionsOf: "Tùy chọn {name}",
   count: "Đếm",
   template: "Mẫu",
   editor: "Bản sử dụng",
@@ -448,6 +449,7 @@ export default {
     },
     tuic: {
       congControl: "Kiểm soát Tắc nghẽn",
+      udpConflict: "Không thể dùng UDP Over Stream cùng với UDP Relay Mode: sing-box không chấp nhận cả hai. Hãy tắt một trong hai.",
       authTimeout: "Thời gian chờ Xác thực",
       hb: "Nhịp tim",
     },

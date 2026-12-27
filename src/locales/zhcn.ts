@@ -25,6 +25,7 @@ export default {
   version: "版本",
   email: "电子邮件",
   commaSeparated: "（逗号分隔）",
+  optionsOf: "{name} 选项",
   count: "计数",
   template: "模板",
   editor: "编辑器",
@@ -448,6 +449,7 @@ export default {
     },
     tuic: {
       congControl: "拥塞控制",
+      udpConflict: "UDP Over Stream 不能与 UDP Relay Mode 同时使用：sing-box 会拒绝。请关闭其中一个。",
       authTimeout: "认证超时",
       hb: "心跳包",
     },

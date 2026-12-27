@@ -38,6 +38,7 @@
         />
       </v-col>
       <v-col
+        v-if="shown(data, 'network')"
         cols="12"
         sm="6"
         md="4"
@@ -45,6 +46,7 @@
         <Network :data="data" />
       </v-col>
       <v-col
+        v-if="shown(data, 'udp_over_tcp')"
         cols="12"
         sm="6"
         md="4"
@@ -52,6 +54,13 @@
         <UoT :data="data" />
       </v-col>
     </v-row>
+    <v-card-actions>
+      <v-spacer />
+      <OptionsMenu
+        :label="$t('optionsOf', { name: 'SOCKS' })"
+        :options="menuOptions"
+      />
+    </v-card-actions>
   </v-card>
 </template>
 
@@ -60,6 +69,9 @@ import { computed } from 'vue'
 import Network from '@/components/Network.vue'
 import UoT from '@/components/UoT.vue'
 import { Outbound } from '@/types/outbounds'
+import OptionsMenu from '@/components/OptionsMenu.vue'
+import { FormOption, fieldOption, shown } from '@/plugins/formOptions'
+import { i18n } from '@/locales'
 
 // Only the SOCKS outbound fields this form edits. Credentials are dropped
 // entirely when left blank, so they are optional.
@@ -93,4 +105,9 @@ const password = computed({
   },
   set: (v: string) => { data.value.password = v.length > 0 ? v : undefined },
 })
+
+const menuOptions = computed((): FormOption[] => [
+  fieldOption(data.value, i18n.global.t('network'), 'network'),
+  fieldOption(data.value, 'UDP over TCP', 'udp_over_tcp', { enabled: true, version: 2 }),
+])
 </script>

@@ -15,18 +15,7 @@
     </template>
     <v-card>
       <v-list>
-        <v-list-item
-          v-for="option in options"
-          :key="option.label"
-        >
-          <v-switch
-            :model-value="option.on"
-            color="primary"
-            :label="option.label"
-            hide-details
-            @update:model-value="option.set($event === true)"
-          />
-        </v-list-item>
+        <OptionItems :options="options" />
       </v-list>
     </v-card>
   </v-menu>
@@ -34,6 +23,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import OptionItems from './OptionItems.vue'
 import type { FormOption } from '@/plugins/formOptions'
 
 defineProps<{

@@ -15,7 +15,7 @@
         />
       </v-col>
       <v-col
-        v-if="needNetwork"
+        v-if="needNetwork && shown(inData.out_json, 'network')"
         cols="12"
         sm="6"
         md="4"
@@ -23,7 +23,7 @@
         <Network :data="inData.out_json" />
       </v-col>
       <v-col
-        v-if="needUot"
+        v-if="needUot && shown(inData.out_json, 'udp_over_tcp')"
         cols="12"
         sm="6"
         md="4"
@@ -31,7 +31,7 @@
         <UoT :data="inData.out_json" />
       </v-col>
       <v-col
-        v-if="type == inTypes.HTTP"
+        v-if="type == inTypes.HTTP && shown(inData.out_json, 'path')"
         cols="12"
         sm="6"
         md="4"
@@ -43,7 +43,7 @@
         />
       </v-col>
       <v-col
-        v-if="type == inTypes.VMess || type == inTypes.VLESS"
+        v-if="(type == inTypes.VMess || type == inTypes.VLESS) && shown(inData.out_json, 'packet_encoding')"
         cols="12"
         sm="6"
         md="4"
@@ -57,6 +57,7 @@
       </v-col>
       <template v-if="type == inTypes.VMess">
         <v-col
+          v-if="shown(inData.out_json, 'security')"
           cols="12"
           sm="6"
           md="4"
@@ -69,6 +70,7 @@
           />
         </v-col>
         <v-col
+          v-if="shown(inData.out_json, 'global_padding')"
           cols="12"
           sm="6"
           md="4"
@@ -81,6 +83,7 @@
           />
         </v-col>
         <v-col
+          v-if="shown(inData.out_json, 'authenticated_length')"
           cols="12"
           sm="6"
           md="4"
@@ -95,7 +98,7 @@
       </template>
       <!-- The QUIC stream window; recv_window was hysteria's own name for it. -->
       <v-col
-        v-if="type == inTypes.Hysteria"
+        v-if="type == inTypes.Hysteria && shown(inData.out_json, 'stream_receive_window')"
         cols="12"
         sm="6"
         md="4"
@@ -109,7 +112,7 @@
         />
       </v-col>
       <v-col
-        v-if="type == inTypes.Hysteria2 && inData.out_json.bbr_profile != undefined"
+        v-if="type == inTypes.Hysteria2 && shown(inData.out_json, 'bbr_profile')"
         cols="12"
         sm="6"
         md="4"
@@ -122,7 +125,7 @@
         />
       </v-col>
       <v-col
-        v-if="type == inTypes.Hysteria2 && inData.out_json.disable_chrome_parrot != undefined"
+        v-if="type == inTypes.Hysteria2 && shown(inData.out_json, 'disable_chrome_parrot')"
         cols="12"
         sm="6"
         md="4"
@@ -136,6 +139,7 @@
       </v-col>
       <template v-if="type == inTypes.TUIC">
         <v-col
+          v-if="shown(inData.out_json, 'udp_relay_mode')"
           cols="12"
           sm="6"
           md="4"
@@ -146,10 +150,11 @@
             label="UDP Relay Mode"
             :items="['native', 'quic']"
             clearable
-            @click:clear="delete inData.out_json.udp_relay_mode"
+            @click:clear="inData.out_json.udp_relay_mode = undefined"
           />
         </v-col>
         <v-col
+          v-if="shown(inData.out_json, 'udp_over_stream')"
           cols="12"
           sm="6"
           md="4"
@@ -165,6 +170,7 @@
     </v-row>
     <v-row v-if="viaRealm">
       <v-col
+        v-if="realmTokenOption.on"
         cols="12"
         sm="6"
         md="4"
@@ -223,6 +229,15 @@
     >
       {{ $t('types.hy.hopConflict') }}
     </v-alert>
+    <v-alert
+      v-if="type == inTypes.TUIC && inData.out_json.udp_over_stream && inData.out_json.udp_relay_mode"
+      type="warning"
+      variant="tonal"
+      density="compact"
+      class="my-2"
+    >
+      {{ $t('types.tuic.udpConflict') }}
+    </v-alert>
     <Headers
       v-if="type == inTypes.HTTP"
       :data="inData.out_json"
@@ -237,11 +252,11 @@
       :data="outJson"
       direction="out_json"
     />
-    <v-card-actions v-if="isHysteria">
+    <v-card-actions v-if="clientOptions.length > 0">
       <v-spacer />
       <OptionsMenu
-        :label="$t(type == inTypes.Hysteria2 ? 'types.hy.hy2Options' : 'types.hy.hyOptions')"
-        :options="hysteriaOptions"
+        :label="$t('optionsOf', { name: typeName })"
+        :options="clientOptions"
       />
     </v-card-actions>
   </v-card>
@@ -253,7 +268,7 @@ import { InTypes, Inbound } from '@/types/inbounds'
 import { Outbound } from '@/types/outbounds'
 import { durationSeconds, hopIntervalConflict } from '@/plugins/hopInterval'
 import OptionsMenu from './OptionsMenu.vue'
-import { FormOption, fieldOption } from '@/plugins/formOptions'
+import { FormOption, fieldOption, shown } from '@/plugins/formOptions'
 import { i18n } from '@/locales'
 import Network from './Network.vue'
 import UoT from './UoT.vue'
@@ -337,7 +352,7 @@ const hysteriaStreamWindow = computed({
   set: (v: string) => {
     const trimmed = (v ?? '').trim()
     if (trimmed) inData.value.out_json.stream_receive_window = trimmed
-    else delete inData.value.out_json.stream_receive_window
+    else inData.value.out_json.stream_receive_window = undefined
   },
 })
 
@@ -348,8 +363,7 @@ const viaRealm = computed((): boolean => props.type == InTypes.Hysteria2 && (mod
 const realmToken = computed({
   get: (): string => inData.value.out_json.realm?.token ?? '',
   set: (v: string) => {
-    if (v) inData.value.out_json.realm = { ...inData.value.out_json.realm, token: v }
-    else delete inData.value.out_json.realm?.token
+    inData.value.out_json.realm = { ...inData.value.out_json.realm, token: v || undefined }
   },
 })
 
@@ -381,14 +395,54 @@ const isHysteria = computed((): boolean => props.type == InTypes.Hysteria || pro
 
 const portHopping = computed((): FormOption => fieldOption(inData.value.out_json, i18n.global.t('rule.portRange'), 'server_ports', [], ['hop_interval', 'hop_interval_max']))
 
-const hysteriaOptions = computed((): FormOption[] => {
+const realmTokenOption = computed((): FormOption => ({
+  label: i18n.global.t('types.hy.clientToken'),
+  on: shown(inData.value.out_json.realm ?? {}, 'token'),
+  set: (on) => {
+    if (on) realmToken.value = ''
+    else delete inData.value.out_json.realm?.token
+  },
+}))
+
+const typeName = computed((): string => Object.entries(InTypes).find(([, type]) => type == props.type)?.[0] ?? '')
+
+const clientOptions = computed((): FormOption[] => {
+  const option = (label: string, key: string, initial?: unknown) => fieldOption(inData.value.out_json, label, key, initial)
+  const t = i18n.global.t
   const options: FormOption[] = []
-  if (!viaRealm.value) options.push(portHopping.value)
-  if (props.type == InTypes.Hysteria2) {
-    options.push(
-      fieldOption(inData.value.out_json, i18n.global.t('types.hy.bbrProfile'), 'bbr_profile', 'standard'),
-      fieldOption(inData.value.out_json, i18n.global.t('types.hy.noChromeParrot'), 'disable_chrome_parrot', true),
-    )
+  if (needNetwork.value) options.push(option(t('network'), 'network'))
+  if (needUot.value) options.push(option('UDP over TCP', 'udp_over_tcp', { enabled: true, version: 2 }))
+  switch (props.type) {
+    case InTypes.HTTP:
+      options.push(option(t('transport.path'), 'path', ''))
+      break
+    case InTypes.VLESS:
+      options.push(option(t('types.vless.udpEnc'), 'packet_encoding'))
+      break
+    case InTypes.VMess:
+      options.push(
+        option(t('types.vless.udpEnc'), 'packet_encoding'),
+        option(t('types.vmess.security'), 'security', 'auto'),
+        option(t('types.vmess.globalPadding'), 'global_padding', true),
+        option(t('types.vmess.authLen'), 'authenticated_length', true),
+      )
+      break
+    case InTypes.TUIC:
+      options.push(
+        option('UDP Relay Mode', 'udp_relay_mode', 'native'),
+        option('UDP Over Stream', 'udp_over_stream', true),
+      )
+      break
+    case InTypes.Hysteria:
+      options.push(option(t('quic.streamWindow'), 'stream_receive_window'), portHopping.value)
+      break
+    case InTypes.Hysteria2:
+      options.push(
+        viaRealm.value ? realmTokenOption.value : portHopping.value,
+        option(t('types.hy.bbrProfile'), 'bbr_profile', 'standard'),
+        option(t('types.hy.noChromeParrot'), 'disable_chrome_parrot', true),
+      )
+      break
   }
   return options
 })

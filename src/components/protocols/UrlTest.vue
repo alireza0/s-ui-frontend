@@ -77,6 +77,7 @@
     </v-row>
     <v-row>
       <v-col
+        v-if="shown(data, 'interrupt_exist_connections')"
         cols="12"
         sm="6"
       >
@@ -138,6 +139,7 @@
                 hide-details
               />
             </v-list-item>
+            <OptionItems :options="menuOptions" />
           </v-list>
         </v-card>
       </v-menu>
@@ -148,6 +150,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Outbound } from '@/types/outbounds'
+import OptionItems from '@/components/OptionItems.vue'
+import { FormOption, fieldOption, shown } from '@/plugins/formOptions'
+import { i18n } from '@/locales'
 
 // Only the URLTest outbound fields this form reads or writes.
 interface UrlTestData {
@@ -208,4 +213,8 @@ const idle_timeout = computed({
   get: (): number => data.value.idle_timeout ? parseInt(data.value.idle_timeout.replace('m','')) : 30,
   set: (v:number) => { data.value.idle_timeout = v > 0 ? v + 'm' : '0m' },
 })
+
+const menuOptions = computed((): FormOption[] => [
+  fieldOption(data.value, i18n.global.t('types.lb.interruptConn'), 'interrupt_exist_connections', true),
+])
 </script>

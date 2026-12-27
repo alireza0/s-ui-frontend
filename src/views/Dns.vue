@@ -80,6 +80,7 @@
           />
         </v-col>
         <v-col
+          v-if="shown(dns, 'strategy')"
           cols="12"
           sm="6"
           md="3"
@@ -91,10 +92,11 @@
             :label="$t('dns.domainStrategy')"
             clearable
             :items="['prefer_ipv4','prefer_ipv6','ipv4_only','ipv6_only']"
-            @click:clear="delete dns.strategy"
+            @click:clear="dns.strategy = undefined"
           />
         </v-col>
         <v-col
+          v-if="shown(dns, 'client_subnet')"
           cols="12"
           sm="6"
           md="3"
@@ -105,10 +107,13 @@
             hide-details
             clearable
             :label="$t('dns.rule.action.clientSubnet')"
-            @click:clear="delete dns.client_subnet"
+            @click:clear="dns.client_subnet = undefined"
           />
         </v-col>
-        <v-col cols="auto">
+        <v-col
+          v-if="shown(dns, 'cache_capacity')"
+          cols="auto"
+        >
           <v-text-field
             v-model.number="dns.cache_capacity"
             type="number"
@@ -116,24 +121,33 @@
             hide-details
             clearable
             :label="$t('dns.cacheCapacity')"
-            @click:clear="delete dns.cache_capacity"
+            @click:clear="dns.cache_capacity = undefined"
           />
         </v-col>
-        <v-col cols="auto">
+        <v-col
+          v-if="shown(dns, 'disable_cache')"
+          cols="auto"
+        >
           <v-checkbox
             v-model="dns.disable_cache"
             hide-details
             :label="$t('dns.disableCache')"
           />
         </v-col>
-        <v-col cols="auto">
+        <v-col
+          v-if="shown(dns, 'disable_expire')"
+          cols="auto"
+        >
           <v-checkbox
             v-model="dns.disable_expire"
             hide-details
             :label="$t('dns.disableExpire')"
           />
         </v-col>
-        <v-col cols="auto">
+        <v-col
+          v-if="shown(dns, 'reverse_mapping')"
+          cols="auto"
+        >
           <v-checkbox
             v-model="dns.reverse_mapping"
             hide-details
@@ -334,7 +348,7 @@ import { computed, ref, onBeforeMount } from 'vue'
 import DnsVue from '@/layouts/modals/Dns.vue'
 import DnsRuleVue from '@/layouts/modals/DnsRule.vue'
 import OptionsMenu from '@/components/OptionsMenu.vue'
-import { FormOption, fieldOption } from '@/plugins/formOptions'
+import { FormOption, fieldOption, shown } from '@/plugins/formOptions'
 import { i18n } from '@/locales'
 import RuleTable from '@/components/RuleTable.vue'
 import { Config } from '@/types/config'
@@ -390,8 +404,10 @@ const stateChange = computed(() => {
 
 const saveConfig = async () => {
   loading.value = true
-  // An empty string is no duration to sing-box.
+  // sing-box refuses these empty.
   if (!dns.value.timeout) delete dns.value.timeout
+  if (!dns.value.client_subnet) delete dns.value.client_subnet
+  if (!dns.value.cache_capacity) delete dns.value.cache_capacity
   const success = await Data().save("config", "set", appConfig.value)
   if (success) {
     oldConfig.value = JSON.parse(JSON.stringify(Data().config))
@@ -439,6 +455,12 @@ const optimisticTimeout = computed({
 const optimisticConflict = computed(() => optimistic.value && !!(dns.value.disable_cache || dns.value.disable_expire))
 
 const dnsOptions = computed((): FormOption[] => [
+  fieldOption(dns.value, i18n.global.t('dns.domainStrategy'), 'strategy'),
+  fieldOption(dns.value, i18n.global.t('dns.rule.action.clientSubnet'), 'client_subnet'),
+  fieldOption(dns.value, i18n.global.t('dns.cacheCapacity'), 'cache_capacity'),
+  fieldOption(dns.value, i18n.global.t('dns.disableCache'), 'disable_cache', true),
+  fieldOption(dns.value, i18n.global.t('dns.disableExpire'), 'disable_expire', true),
+  fieldOption(dns.value, i18n.global.t('dns.reverseMapping'), 'reverse_mapping', true),
   fieldOption(dns.value, i18n.global.t('dns.optimistic'), 'optimistic', true),
   fieldOption(dns.value, i18n.global.t('dns.queryTimeout'), 'timeout', '10s'),
 ])

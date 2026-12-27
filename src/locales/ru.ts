@@ -25,6 +25,7 @@ export default {
   version: "Версия",
   email: "Электронная почта",
   commaSeparated: "(разделено запятыми)",
+  optionsOf: "Параметры {name}",
   count: "Количество",
   template: "Шаблон",
   editor: "Редактор",
@@ -448,6 +449,7 @@ export default {
     },
     tuic: {
       congControl: "Контроль перегрузок",
+      udpConflict: "UDP Over Stream нельзя использовать вместе с UDP Relay Mode: sing-box не принимает их одновременно. Отключите одно из двух.",
       authTimeout: "Таймаут аутентификации",
       hb: "Сердцебиение",
     },

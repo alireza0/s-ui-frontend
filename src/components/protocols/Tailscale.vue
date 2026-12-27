@@ -2,6 +2,7 @@
   <v-card subtitle="Tailscale">
     <v-row>
       <v-col
+        v-if="shown(data, 'ephemeral')"
         cols="12"
         sm="6"
         md="4"
@@ -13,6 +14,7 @@
         />
       </v-col>
       <v-col
+        v-if="shown(data, 'accept_routes')"
         cols="12"
         sm="6"
         md="4"
@@ -391,6 +393,7 @@
                 hide-details
               />
             </v-list-item>
+            <OptionItems :options="menuOptions" />
           </v-list>
         </v-card>
       </v-menu>
@@ -401,6 +404,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Endpoint, TailscaleSshServer } from '@/types/endpoints'
+import OptionItems from '@/components/OptionItems.vue'
+import { FormOption, fieldOption, shown } from '@/plugins/formOptions'
+import { i18n } from '@/locales'
 
 // Only the Tailscale endpoint fields this form reads or writes.
 interface TailscaleData {
@@ -571,4 +577,9 @@ const relay_endpoints = computed({
   get: (): string => data.value.relay_server_static_endpoints?.join(',') ?? "",
   set: (v: string) => { data.value.relay_server_static_endpoints = v.length > 0 ? v.split(',') : [] },
 })
+
+const menuOptions = computed((): FormOption[] => [
+  fieldOption(data.value, i18n.global.t('types.ts.ephemeral'), 'ephemeral', true),
+  fieldOption(data.value, i18n.global.t('types.ts.acceptRoutes'), 'accept_routes', true),
+])
 </script>

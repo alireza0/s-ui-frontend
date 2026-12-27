@@ -17,6 +17,7 @@
     <template v-if="tls.enabled">
       <v-row>
         <v-col
+          v-if="shown(tls, 'disable_sni')"
           cols="12"
           sm="6"
           md="4"
@@ -29,6 +30,7 @@
           />
         </v-col>
         <v-col
+          v-if="shown(tls, 'insecure', 'certificate_public_key_sha256')"
           cols="12"
           sm="6"
           md="4"
@@ -41,7 +43,7 @@
           />
         </v-col>
       </v-row>
-      <v-row v-if="insecure">
+      <v-row v-if="shown(tls, 'insecure', 'certificate_public_key_sha256')">
         <v-col
           cols="12"
           sm="8"
@@ -495,6 +497,7 @@
                 hide-details
               />
             </v-list-item>
+            <OptionItems :options="menuOptions" />
           </v-list>
         </v-card>
       </v-menu>
@@ -505,6 +508,8 @@
 <script lang="ts">
 import { PropType } from 'vue'
 import HttpUtils from '@/plugins/httputil';
+import OptionItems from '@/components/OptionItems.vue'
+import { FormOption, fieldOption, shown } from '@/plugins/formOptions'
 import { oTls, defaultOutTls, spoofMethods } from '@/types/tls'
 
 // The object that owns the client TLS block: an outbound, one of an inbound's
@@ -522,6 +527,7 @@ interface CertPing {
 }
 
 export default {
+  components: { OptionItems },
   props: {
     // Outbounds, address rows and mesh nodes all bind here, so the prop asks
     // only for an object and the narrowing happens below.
@@ -581,6 +587,12 @@ export default {
     holder(): TlsHolder { return <TlsHolder>this.$props.outbound },
     tls(): oTls {
       return <oTls> (this.holder.tls ?? {})
+    },
+    menuOptions(): FormOption[] {
+      return [
+        fieldOption(this.tls, this.$t('tls.disableSni'), 'disable_sni', true),
+        fieldOption(this.tls, this.$t('tls.insecure'), 'insecure', true, ['certificate_public_key_sha256']),
+      ]
     },
     tlsEnable: {
       get() { return Object.hasOwn(this.tls, 'enabled') ? this.tls.enabled : false },
@@ -710,6 +722,7 @@ export default {
     }
   },
   methods: {
+    shown,
     async pingCert() {
       this.loading = true
       const msg = await HttpUtils.post<CertPing>('api/getCertPing', {

@@ -15,6 +15,7 @@
         />
       </v-col>
       <v-col
+        v-if="shown(data, 'access_control_allow_private_network')"
         cols="12"
         sm="6"
         align-self="center"
@@ -28,7 +29,10 @@
       </v-col>
     </v-row>
     <v-row>
-      <v-col cols="12">
+      <v-col
+        v-if="shown(data, 'access_control_allow_origin')"
+        cols="12"
+      >
         <v-combobox
           v-model="data.access_control_allow_origin"
           :label="$t('types.api.allowOrigin')"
@@ -37,12 +41,13 @@
           chips
           closable-chips
           clearable
-          @click:clear="delete data.access_control_allow_origin"
+          @click:clear="data.access_control_allow_origin = undefined"
         />
       </v-col>
     </v-row>
     <v-row>
       <v-col
+        v-if="shown(data, 'dashboard')"
         cols="12"
         sm="6"
         align-self="center"
@@ -121,6 +126,13 @@
         </v-col>
       </v-row>
     </template>
+    <v-card-actions>
+      <v-spacer />
+      <OptionsMenu
+        :label="$t('optionsOf', { name: 'API' })"
+        :options="menuOptions"
+      />
+    </v-card-actions>
   </v-card>
 </template>
 
@@ -129,6 +141,9 @@ import { computed } from 'vue'
 import { httpClientTags, refTag } from '@/plugins/httpClient'
 import { HttpClientRef } from '@/types/httpClient'
 import { Srv } from '@/types/services'
+import OptionsMenu from '@/components/OptionsMenu.vue'
+import { FormOption, fieldOption, shown } from '@/plugins/formOptions'
+import { i18n } from '@/locales'
 
 // The object form of dashboard, the widest of the three shapes it accepts.
 interface DashboardOptions {
@@ -262,4 +277,10 @@ function asObject(): DashboardOptions {
   data.value.dashboard = widened
   return widened
 }
+
+const menuOptions = computed((): FormOption[] => [
+  fieldOption(data.value, i18n.global.t('types.api.allowPrivateNetwork'), 'access_control_allow_private_network', true),
+  fieldOption(data.value, i18n.global.t('types.api.allowOrigin'), 'access_control_allow_origin', []),
+  fieldOption(data.value, i18n.global.t('types.api.dashboard'), 'dashboard', true),
+])
 </script>

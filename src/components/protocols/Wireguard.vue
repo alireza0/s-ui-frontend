@@ -99,6 +99,7 @@
     </v-row>
     <v-row>
       <v-col
+        v-if="shown(data.ext, 'server')"
         cols="12"
         sm="8"
       >
@@ -109,6 +110,7 @@
         />
       </v-col>
       <v-col
+        v-if="shown(data.ext, 'dns')"
         cols="12"
         sm="8"
       >
@@ -121,6 +123,7 @@
     </v-row>
     <v-row>
       <v-col
+        v-if="shown(data, 'system', 'name')"
         cols="12"
         sm="6"
         md="4"
@@ -187,6 +190,7 @@
                 hide-details
               />
             </v-list-item>
+            <OptionItems :options="menuOptions" />
           </v-list>
         </v-card>
       </v-menu>
@@ -231,6 +235,9 @@
 import { ref, computed } from 'vue'
 import Peer from '@/components/WgPeer.vue'
 import { Endpoint, WgPeer } from '@/types/endpoints'
+import OptionItems from '@/components/OptionItems.vue'
+import { FormOption, fieldOption, shown } from '@/plugins/formOptions'
+import { i18n } from '@/locales'
 
 // The panel-only extras carried beside the endpoint's sing-box options: the
 // public key derived from the private one, the key store the peers read their
@@ -340,4 +347,10 @@ function getWgPubKey() {
   if (privKey.length == 0) return
   emit('getWgPubKey', privKey)
 }
+
+const menuOptions = computed((): FormOption[] => [
+  fieldOption(data.value, i18n.global.t('types.wg.sysIf'), 'system', true, ['name']),
+  fieldOption(data.value.ext, i18n.global.t('types.wg.server'), 'server', ''),
+  fieldOption(data.value.ext, i18n.global.t('dns.title'), 'dns', ''),
+])
 </script>

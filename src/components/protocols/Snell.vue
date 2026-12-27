@@ -30,7 +30,7 @@
         />
       </v-col>
       <v-col
-        v-if="direction === 'out'"
+        v-if="direction === 'out' && shown(data, 'userkey')"
         cols="12"
         sm="6"
         md="4"
@@ -40,13 +40,14 @@
           :label="$t('types.snell.userKey')"
           hide-details
           clearable
-          @click:clear="delete data.userkey"
+          @click:clear="data.userkey = undefined"
         />
       </v-col>
     </v-row>
     <!-- v5 (inbound) and v4 (outbound) carry obfs; v6 carries a mode -->
     <v-row v-if="obfsVersion">
       <v-col
+        v-if="shown(data, 'obfs_mode', 'obfs_host')"
         cols="12"
         sm="6"
         md="4"
@@ -57,11 +58,11 @@
           :label="$t('types.snell.obfsMode')"
           :items="obfsModes"
           clearable
-          @click:clear="delete data.obfs_mode"
+          @click:clear="data.obfs_mode = undefined"
         />
       </v-col>
       <v-col
-        v-if="direction === 'out'"
+        v-if="direction === 'out' && shown(data, 'obfs_mode', 'obfs_host')"
         cols="12"
         sm="6"
         md="4"
@@ -71,12 +72,13 @@
           :label="$t('types.snell.obfsHost')"
           hide-details
           clearable
-          @click:clear="delete data.obfs_host"
+          @click:clear="data.obfs_host = undefined"
         />
       </v-col>
     </v-row>
     <v-row v-if="data.version == 6">
       <v-col
+        v-if="shown(data, 'mode')"
         cols="12"
         sm="6"
         md="4"
@@ -87,12 +89,13 @@
           :label="$t('types.snell.mode')"
           :items="modes"
           clearable
-          @click:clear="delete data.mode"
+          @click:clear="data.mode = undefined"
         />
       </v-col>
     </v-row>
     <v-row v-if="direction === 'out'">
       <v-col
+        v-if="shown(data, 'reuse')"
         cols="12"
         sm="6"
         md="4"
@@ -105,6 +108,13 @@
         />
       </v-col>
     </v-row>
+    <v-card-actions>
+      <v-spacer />
+      <OptionsMenu
+        :label="$t('optionsOf', { name: 'Snell' })"
+        :options="menuOptions"
+      />
+    </v-card-actions>
   </v-card>
 </template>
 
@@ -113,6 +123,9 @@ import { computed } from 'vue'
 import RandomUtil from '@/plugins/randomUtil'
 import { Inbound } from '@/types/inbounds'
 import { Outbound } from '@/types/outbounds'
+import OptionsMenu from '@/components/OptionsMenu.vue'
+import { FormOption, fieldOption, shown } from '@/plugins/formOptions'
+import { i18n } from '@/locales'
 
 // One form serves both directions, so it takes the widest shape either side
 // can hold: the version numbers differ (v5 in, v4 out) and only the outbound
@@ -181,4 +194,19 @@ function generatePsk() {
   // sing-box requires 12-255 bytes.
   data.value.psk = RandomUtil.randomSeq(32)
 }
+
+const menuOptions = computed((): FormOption[] => [
+  ...(props.direction == 'out' ? [
+    fieldOption(data.value, i18n.global.t('types.snell.userKey'), 'userkey', ''),
+  ] : []),
+  ...(obfsVersion.value ? [
+    fieldOption(data.value, i18n.global.t('types.snell.obfsMode'), 'obfs_mode', 'http', ['obfs_host']),
+  ] : []),
+  ...(data.value.version == 6 ? [
+    fieldOption(data.value, i18n.global.t('types.snell.mode'), 'mode', 'default'),
+  ] : []),
+  ...(props.direction == 'out' ? [
+    fieldOption(data.value, i18n.global.t('types.snell.reuse'), 'reuse', true),
+  ] : []),
+])
 </script>
