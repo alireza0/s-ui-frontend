@@ -503,6 +503,16 @@ export default {
       allowLanAccess: "允許區域網路存取",
       advRoutes: "公告路由",
       advExitNode: "公告為出口節點",
+      exitNodeConflict: "「公告為出口節點」與「出口節點」不能同時使用：sing-box 會拒絕此端點。請關閉其中一個。",
+      advTags: "公告標籤",
+      listenPort: "監聽連接埠 (UDP)",
+      sshServer: "SSH 伺服器",
+      taildropDir: "Taildrop 目錄",
+      ssh: {
+        disable_pty: "停用 PTY",
+        disable_sftp: "停用 SFTP",
+        disable_forwarding: "停用轉發",
+      },
       udpTimeout: "UDP 逾時",
     },
     hysteriaRealm: {

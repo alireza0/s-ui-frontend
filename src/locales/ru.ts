@@ -503,6 +503,16 @@ export default {
       allowLanAccess: "Разрешить доступ LAN",
       advRoutes: "Рекламируемые маршруты",
       advExitNode: "Рекламируемый выходной узел",
+      exitNodeConflict: "«Рекламируемый выходной узел» и «Выходной узел» нельзя использовать вместе: sing-box не примет эту конечную точку. Отключите один из них.",
+      advTags: "Рекламируемые теги",
+      listenPort: "Порт прослушивания (UDP)",
+      sshServer: "SSH-сервер",
+      taildropDir: "Каталог Taildrop",
+      ssh: {
+        disable_pty: "Отключить PTY",
+        disable_sftp: "Отключить SFTP",
+        disable_forwarding: "Отключить перенаправление",
+      },
       udpTimeout: "Таймаут UDP",
     },
     hysteriaRealm: {

@@ -503,6 +503,16 @@ export default {
       allowLanAccess: "دسترسی به LAN",
       advRoutes: "تبلیغ مسیرها",
       advExitNode: "تبلیغ درگاه خروج",
+      exitNodeConflict: "«تبلیغ درگاه خروج» و «درگاه خروج» با هم قابل استفاده نیستند و sing-box این endpoint را نمی‌پذیرد. یکی از آن‌ها را خاموش کنید.",
+      advTags: "تبلیغ تگ‌ها",
+      listenPort: "پورت شنود (UDP)",
+      sshServer: "سرور SSH",
+      taildropDir: "پوشه Taildrop",
+      ssh: {
+        disable_pty: "غیرفعال کردن PTY",
+        disable_sftp: "غیرفعال کردن SFTP",
+        disable_forwarding: "غیرفعال کردن Forwarding",
+      },
       udpTimeout: "مهلت UDP",
     },
     hysteriaRealm: {

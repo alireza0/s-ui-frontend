@@ -503,6 +503,16 @@ export default {
       allowLanAccess: "Cho phép Truy cập LAN",
       advRoutes: "Quảng bá Đường dẫn",
       advExitNode: "Quảng bá Nút thoát",
+      exitNodeConflict: "Không thể dùng đồng thời Quảng bá Nút thoát và Nút thoát: sing-box sẽ từ chối endpoint này. Hãy tắt một trong hai.",
+      advTags: "Quảng bá Thẻ",
+      listenPort: "Cổng lắng nghe (UDP)",
+      sshServer: "Máy chủ SSH",
+      taildropDir: "Thư mục Taildrop",
+      ssh: {
+        disable_pty: "Tắt PTY",
+        disable_sftp: "Tắt SFTP",
+        disable_forwarding: "Tắt chuyển tiếp",
+      },
       udpTimeout: "Thời gian Chờ UDP",
     },
     hysteriaRealm: {

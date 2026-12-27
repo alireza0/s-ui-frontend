@@ -51,6 +51,13 @@ export interface WgExt {
 
 export type Warp = WireGuard
 
+export interface TailscaleSshServer {
+  enabled?: boolean
+  disable_pty?: boolean
+  disable_sftp?: boolean
+  disable_forwarding?: boolean
+}
+
 export interface Tailscale extends EndpointBasics, Dial {
   state_directory?: string
   auth_key?: string
@@ -62,6 +69,10 @@ export interface Tailscale extends EndpointBasics, Dial {
   exit_node_allow_lan_access?: boolean
   advertise_routes?: string[]
   advertise_exit_node?: boolean
+  advertise_tags?: string[]
+  listen_port?: number
+  ssh_server?: boolean | TailscaleSshServer
+  taildrop_directory?: string
   relay_server_port?: number
   relay_server_static_endpoints?: string[]
   system_interface?: boolean

@@ -1,5 +1,5 @@
 <template>
-  <v-card subtitle="Talescale">
+  <v-card subtitle="Tailscale">
     <v-row>
       <v-col
         cols="12"
@@ -23,7 +23,27 @@
           :label="$t('types.ts.acceptRoutes')"
         />
       </v-col>
+      <v-col
+        cols="12"
+        sm="6"
+        md="4"
+      >
+        <v-switch
+          v-model="data.advertise_exit_node"
+          color="primary"
+          :label="$t('types.ts.advExitNode')"
+        />
+      </v-col>
     </v-row>
+    <v-alert
+      v-if="exitNodeConflict"
+      type="warning"
+      variant="tonal"
+      density="compact"
+      class="mb-4"
+    >
+      {{ $t('types.ts.exitNodeConflict') }}
+    </v-alert>
     <v-row v-if="optionStateDir">
       <v-col
         cols="12"
@@ -181,15 +201,61 @@
           :label="$t('types.ts.advRoutes') + ' ' + $t('commaSeparated')"
         />
       </v-col>
+    </v-row>
+    <v-row v-if="optionAdvTags">
+      <v-col
+        cols="12"
+        sm="8"
+      >
+        <v-combobox
+          v-model="data.advertise_tags"
+          :label="$t('types.ts.advTags')"
+          placeholder="tag:server"
+          chips
+          closable-chips
+          multiple
+        />
+      </v-col>
+    </v-row>
+    <v-row v-if="optionListenPort">
       <v-col
         cols="12"
         sm="6"
         md="4"
       >
+        <v-text-field
+          v-model="listenPort"
+          type="number"
+          min="0"
+          max="65535"
+          :label="$t('types.ts.listenPort')"
+        />
+      </v-col>
+    </v-row>
+    <v-row v-if="optionSsh">
+      <v-col
+        v-for="key in sshRestrictions"
+        :key="key"
+        cols="12"
+        sm="6"
+        md="4"
+      >
         <v-switch
-          v-model="data.advertise_exit_node"
+          :model-value="sshOptions[key] ?? false"
           color="primary"
-          :label="$t('types.ts.advExitNode')"
+          :label="$t('types.ts.ssh.' + key)"
+          @update:model-value="setSshRestriction(key, $event)"
+        />
+      </v-col>
+    </v-row>
+    <v-row v-if="optionTaildrop">
+      <v-col
+        cols="12"
+        sm="8"
+      >
+        <v-text-field
+          v-model="data.taildrop_directory"
+          :label="$t('types.ts.taildropDir')"
         />
       </v-col>
     </v-row>
@@ -277,6 +343,38 @@
             </v-list-item>
             <v-list-item>
               <v-switch
+                v-model="optionAdvTags"
+                color="primary"
+                :label="$t('types.ts.advTags')"
+                hide-details
+              />
+            </v-list-item>
+            <v-list-item>
+              <v-switch
+                v-model="optionListenPort"
+                color="primary"
+                :label="$t('types.ts.listenPort')"
+                hide-details
+              />
+            </v-list-item>
+            <v-list-item>
+              <v-switch
+                v-model="optionSsh"
+                color="primary"
+                :label="$t('types.ts.sshServer')"
+                hide-details
+              />
+            </v-list-item>
+            <v-list-item>
+              <v-switch
+                v-model="optionTaildrop"
+                color="primary"
+                :label="$t('types.ts.taildropDir')"
+                hide-details
+              />
+            </v-list-item>
+            <v-list-item>
+              <v-switch
                 v-model="optionUdpTimeout"
                 color="primary"
                 :label="$t('types.ts.udpTimeout')"
@@ -292,7 +390,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Endpoint } from '@/types/endpoints'
+import { Endpoint, TailscaleSshServer } from '@/types/endpoints'
 
 // Only the Tailscale endpoint fields this form reads or writes.
 interface TailscaleData {
@@ -306,6 +404,10 @@ interface TailscaleData {
   exit_node_allow_lan_access?: boolean
   advertise_routes?: string[]
   advertise_exit_node?: boolean
+  advertise_tags?: string[]
+  listen_port?: number
+  ssh_server?: boolean | TailscaleSshServer
+  taildrop_directory?: string
   relay_server_port?: number
   relay_server_static_endpoints?: string[]
   system_interface?: boolean
@@ -364,9 +466,49 @@ const optionAdvRoutes = computed({
       data.value.advertise_routes = []
     } else {
       delete data.value.advertise_routes
-      delete data.value.advertise_exit_node
     }
   },
+})
+
+// sing-box refuses to start an endpoint that is an exit node and uses one.
+const exitNodeConflict = computed((): boolean => !!data.value.advertise_exit_node && !!data.value.exit_node)
+
+const optionAdvTags = computed({
+  get: (): boolean => data.value.advertise_tags !== undefined,
+  set: (v: boolean) => { data.value.advertise_tags = v ? [] : undefined },
+})
+
+const optionListenPort = computed({
+  get: (): boolean => data.value.listen_port !== undefined,
+  set: (v: boolean) => { data.value.listen_port = v ? 41641 : undefined },
+})
+
+// A cleared field has to leave as 0 (pick a port automatically), not as "".
+const listenPort = computed({
+  get: (): number => data.value.listen_port ?? 0,
+  set: (v: number | string) => { data.value.listen_port = Number(v) || 0 },
+})
+
+const sshRestrictions = ['disable_pty', 'disable_sftp', 'disable_forwarding'] as const
+
+// sing-box accepts a bare boolean as well as the object.
+const sshOptions = computed((): TailscaleSshServer => {
+  const ssh = data.value.ssh_server
+  return typeof ssh === 'object' && ssh !== null ? ssh : { enabled: ssh === true }
+})
+
+const optionSsh = computed({
+  get: (): boolean => sshOptions.value.enabled === true,
+  set: (v: boolean) => { data.value.ssh_server = v ? { ...sshOptions.value, enabled: true } : undefined },
+})
+
+const setSshRestriction = (key: typeof sshRestrictions[number], v: boolean | null) => {
+  data.value.ssh_server = { ...sshOptions.value, [key]: v === true }
+}
+
+const optionTaildrop = computed({
+  get: (): boolean => data.value.taildrop_directory !== undefined,
+  set: (v: boolean) => { data.value.taildrop_directory = v ? "Taildrop" : undefined },
 })
 
 const optionRelay = computed({

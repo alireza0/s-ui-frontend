@@ -503,6 +503,16 @@ export default {
       allowLanAccess: "允许 LAN 访问",
       advRoutes: "广告路由",
       advExitNode: "广告出口节点",
+      exitNodeConflict: "“广告出口节点”与“出口节点”不能同时使用：sing-box 会拒绝此端点。请关闭其中一个。",
+      advTags: "广告标签",
+      listenPort: "监听端口 (UDP)",
+      sshServer: "SSH 服务器",
+      taildropDir: "Taildrop 目录",
+      ssh: {
+        disable_pty: "禁用 PTY",
+        disable_sftp: "禁用 SFTP",
+        disable_forwarding: "禁用转发",
+      },
       udpTimeout: "UDP 超时",
     },
     hysteriaRealm: {

@@ -503,6 +503,16 @@ export default {
       allowLanAccess: "Allow LAN Access",
       advRoutes: "Advertise Routes",
       advExitNode: "Advertise Exit Node",
+      exitNodeConflict: "Advertise Exit Node and Exit Node cannot be used together: sing-box will refuse this endpoint. Turn one of them off.",
+      advTags: "Advertise Tags",
+      listenPort: "Listen Port (UDP)",
+      sshServer: "SSH Server",
+      taildropDir: "Taildrop Directory",
+      ssh: {
+        disable_pty: "Disable PTY",
+        disable_sftp: "Disable SFTP",
+        disable_forwarding: "Disable Forwarding",
+      },
       udpTimeout: "UDP Timeout",
     },
     hysteriaRealm: {
