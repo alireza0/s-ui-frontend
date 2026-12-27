@@ -51,7 +51,7 @@
         <v-text-field
           v-model.number="udpTimeout"
           type="number"
-          label="UDP timeout"
+          :label="$t('types.ts.udpTimeout')"
           min="1"
           :suffix="$t('date.m')"
           hide-details
@@ -273,7 +273,7 @@ const fallbackRuleIndex = computed({
 const menuOptions = computed((): FormOption[] => [
   fieldOption(data.value, i18n.global.t('types.tun.ifName'), 'interface_name', ''),
   fieldOption(data.value, 'MTU', 'mtu', 9000),
-  fieldOption(data.value, 'UDP timeout', 'udp_timeout', '5m'),
+  fieldOption(data.value, i18n.global.t('types.ts.udpTimeout'), 'udp_timeout', '5m'),
   fieldOption(data.value, 'Stack', 'stack', 'system', ['endpoint_independent_nat']),
   fieldOption(data.value, 'Auto Route', 'auto_route', true, ['auto_redirect', 'strict_route', 'exclude_mptcp', 'auto_redirect_iproute2_fallback_rule_index', 'route_address', 'route_exclude_address']),
 ])

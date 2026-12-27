@@ -89,7 +89,7 @@
       >
         <v-text-field
           v-model.number="udp_timeout"
-          label="UDP Timeout"
+          :label="$t('types.ts.udpTimeout')"
           hide-details
           type="number"
           min="0"
@@ -174,7 +174,7 @@
               <v-switch
                 v-model="optionUdp"
                 color="primary"
-                label="UDP Timeout"
+                :label="$t('types.ts.udpTimeout')"
                 hide-details
               />
             </v-list-item>

@@ -316,7 +316,7 @@
               >
                 <v-text-field
                   v-model="max_time"
-                  label="Max Time Diference"
+                  label="Max Time Difference"
                   type="number"
                   min="1"
                   :suffix="$t('date.m')"
