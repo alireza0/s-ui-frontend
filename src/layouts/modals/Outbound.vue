@@ -14,7 +14,10 @@
       </v-card-title>
       <v-divider />
       <v-card-text style="padding: 0 16px; overflow-y: scroll;">
-        <v-container style="padding: 0;">
+        <v-container
+          :key="formKey"
+          style="padding: 0;"
+        >
           <v-tabs
             v-model="tab"
             align-tabs="center"
@@ -209,6 +212,11 @@
         </v-container>
       </v-card-text>
       <v-card-actions>
+        <JsonEdit
+          :source="() => outbound"
+          lock-type
+          @apply="applyJson"
+        />
         <v-spacer />
         <v-btn
           color="primary"
@@ -233,6 +241,7 @@
 <script lang="ts">
 import { PropType } from 'vue'
 import { OutTypes, createOutbound, Outbound } from '@/types/outbounds'
+import JsonEdit from '@/components/JsonEdit.vue'
 import DocLink from '@/components/DocLink.vue'
 import RandomUtil from '@/plugins/randomUtil'
 import Dial from '@/components/Dial.vue'
@@ -260,7 +269,7 @@ import HttpUtils from '@/plugins/httputil'
 import AnyTls from '@/components/protocols/AnyTls.vue'
 import Data from '@/store/modules/data'
 export default {
-  components: { DocLink, Dial, Multiplex, Transport, OutTLS,
+  components: { DocLink, JsonEdit, Dial, Multiplex, Transport, OutTLS,
     Socks, Http, Shadowsocks, Vmess, Trojan,
     Hysteria, Naive, ShadowTls, Vless, Tuic,
     Hysteria2, AnyTls, Tor, Ssh, Selector, UrlTest, Snell, Bridge },
@@ -276,6 +285,8 @@ export default {
     return {
       outbound: createOutbound("direct",{ "tag": "" }),
       title: "add",
+      // Goes up when the JSON editor replaces the object, see Inbound.vue
+      formKey: 0,
       tab: "t1",
       link: "",
       loading: false,
@@ -298,6 +309,10 @@ export default {
     },
   },
   methods: {
+    applyJson(data: Record<string, unknown>) {
+      this.outbound = createOutbound(data.type as string, data)
+      this.formKey++
+    },
     updateData(id: number) {
       if (id > 0) {
         const newData = JSON.parse(this.$props.data)

@@ -10,7 +10,10 @@
         <DocLink section="dnsRule" />
       </v-card-title>
       <v-divider />
-      <v-card-text style="padding: 0 16px;">
+      <v-card-text
+        :key="formKey"
+        style="padding: 0 16px;"
+      >
         <v-row>
           <v-col cols="12">
             <!-- The panel's own label for the rule; sing-box never sees it. -->
@@ -279,6 +282,10 @@
         </v-card>
       </v-card-text>
       <v-card-actions>
+        <JsonEdit
+          :source="buildRule"
+          @apply="applyJson"
+        />
         <v-spacer />
         <v-btn
           color="primary"
@@ -306,6 +313,7 @@ import { dnsRule, actionDnsRuleKeys } from '@/types/dns'
 
 
 import RuleOptions from '@/components/DnsRule.vue'
+import JsonEdit from '@/components/JsonEdit.vue'
 import DocLink from '@/components/DocLink.vue'
 import { hiddenOptions } from '@/plugins/ruleOptions'
 import { i18n } from '@/locales'
@@ -345,7 +353,7 @@ const inputs: Record<string, string[]> = {
 }
 
 export default {
-  components: { DocLink, RuleOptions },
+  components: { DocLink, JsonEdit, RuleOptions },
   props: {
     visible: { type: Boolean, required: true },
     // The page is sending what this form gave it.
@@ -364,6 +372,8 @@ export default {
   data() {
     return {
       title: 'add',
+      // Goes up when the JSON editor replaces the rule, see Inbound.vue
+      formKey: 0,
       ruleName: '',
       // the rule as it was opened
       stored: <Record<string, unknown>>{},
@@ -425,28 +435,37 @@ export default {
     },
   },
   methods: {
+    load(json: string) {
+      const newData = JSON.parse(json)
+      this.stored = JSON.parse(json)
+      // sing-box takes a rule without one for a route
+      newData.action ??= 'route'
+      if (newData.type == 'logical') {
+        newData.mode ??= 'and'
+        if (!Array.isArray(newData.rules) || newData.rules.length == 0) newData.rules = [{}]
+        this.ruleData = newData
+      } else {
+        this.ruleData = {
+          type: 'simple',
+          mode: 'and',
+          rules: <dnsRule[]>[{}],
+        }
+        Object.keys(newData).forEach(key => {
+          if (actionDnsRuleKeys.includes(key)) {
+            this.ruleData[key] = newData[key]
+          } else {
+            (this.ruleData.rules[0] as Record<string, unknown>)[key] = newData[key]
+          }
+        })
+      }
+    },
+    applyJson(data: Record<string, unknown>) {
+      this.load(JSON.stringify(data))
+      this.formKey++
+    },
     updateData() {
       if (this.$props.index != -1) {
-        const newData = JSON.parse(this.$props.data)
-        this.stored = JSON.parse(this.$props.data)
-        // sing-box takes a rule without one for a route
-        newData.action ??= 'route'
-        if (newData.type == 'logical') {
-          this.ruleData = newData
-        } else {
-          this.ruleData = {
-            type: 'simple',
-            mode: 'and',
-            rules: <dnsRule[]>[{}],
-          }
-          Object.keys(newData).forEach(key => {
-            if (actionDnsRuleKeys.includes(key)) {
-              this.ruleData[key] = newData[key]
-            } else {
-              (this.ruleData.rules[0] as Record<string, unknown>)[key] = newData[key]
-            }
-          })
-        }
+        this.load(this.$props.data)
         this.ruleName = this.$props.name
         this.title = 'edit'
       }
@@ -467,7 +486,7 @@ export default {
     closeModal() {
       this.$emit('close')
     },
-    saveChanges() {
+    buildRule(): DnsRuleFields {
       let newRule: DnsRuleFields = {
         action: this.ruleData.action,
         invert: this.ruleData.invert? this.ruleData.invert : undefined,
@@ -512,7 +531,10 @@ export default {
         newRule.mode = this.ruleData.mode
         newRule.rules = this.ruleData.rules
       }
-      this.$emit('save', newRule, (this.ruleName ?? '').trim())
+      return newRule
+    },
+    saveChanges() {
+      this.$emit('save', this.buildRule(), (this.ruleName ?? '').trim())
     },
     deleteRule(index:number) {
       this.ruleData.rules.splice(index,1)

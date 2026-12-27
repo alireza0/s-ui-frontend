@@ -10,7 +10,7 @@
         <DocLink section="dnsServer" />
       </v-card-title>
       <v-divider />
-      <v-card-text>
+      <v-card-text :key="formKey">
         <v-row>
           <v-col
             cols="12"
@@ -202,9 +202,9 @@
             />
           </v-col>
         </v-row>
-        <v-row v-if="dnsServer.type == 'tailscale' || dnsServer.type == 'resolved'">
+        <v-row v-if="HasEndpoint.includes(dnsServer.type) || dnsServer.type == 'resolved'">
           <v-col
-            v-if="dnsServer.type == 'tailscale'"
+            v-if="HasEndpoint.includes(dnsServer.type)"
             cols="12"
             sm="6"
             md="4"
@@ -212,7 +212,7 @@
             <v-select
               v-model="dnsServer.endpoint"
               :label="$t('objects.endpoint')"
-              :items="tsTags"
+              :items="endpointTags"
               hide-details
             />
           </v-col>
@@ -230,19 +230,46 @@
             />
           </v-col>
           <v-col
+            v-if="dnsServer.accept_default_resolvers != undefined"
             cols="12"
             sm="6"
             md="4"
           >
             <v-switch
               v-model="dnsServer.accept_default_resolvers"
+              color="primary"
               :label="$t('dns.rule.acceptDefault')"
               hide-details
             />
           </v-col>
+          <v-col
+            v-if="HasEndpoint.includes(dnsServer.type) && dnsServer.accept_search_domain != undefined"
+            cols="12"
+            sm="6"
+            md="4"
+          >
+            <v-switch
+              v-model="dnsServer.accept_search_domain"
+              color="primary"
+              :label="$t('dns.rule.acceptSearch')"
+              hide-details
+            />
+          </v-col>
         </v-row>
+        <v-card-actions v-if="HasEndpoint.includes(dnsServer.type) || dnsServer.type == 'resolved'">
+          <v-spacer />
+          <OptionsMenu
+            :label="$t('dns.serverOptions')"
+            :options="serverOptions"
+          />
+        </v-card-actions>
       </v-card-text>
       <v-card-actions>
+        <JsonEdit
+          :source="() => dnsServer"
+          lock-type
+          @apply="applyJson"
+        />
         <v-spacer />
         <v-btn
           color="primary"
@@ -266,6 +293,9 @@
 
 <script lang="ts">
 import DialVue from '@/components/Dial.vue'
+import JsonEdit from '@/components/JsonEdit.vue'
+import OptionsMenu from '@/components/OptionsMenu.vue'
+import { FormOption, fieldOption } from '@/plugins/formOptions'
 import DocLink from '@/components/DocLink.vue'
 import oTlsVue from '@/components/tls/OutTLS.vue'
 import Headers from '@/components/Headers.vue'
@@ -281,7 +311,7 @@ interface PredefinedHost {
   value: string
 }
 export default {
-  components: { DocLink, DialVue, oTlsVue, Headers },
+  components: { DocLink, JsonEdit, OptionsMenu, DialVue, oTlsVue, Headers },
   props: {
     visible: { type: Boolean, required: true },
     // The page is sending what this form gave it.
@@ -290,21 +320,41 @@ export default {
     data: { type: String, default: '' },
     index: { type: Number, required: true },
     tsTags: { type: Array as PropType<string[]>, default: () => [] },
+    ocTags: { type: Array as PropType<string[]>, default: () => [] },
+    ovpnTags: { type: Array as PropType<string[]>, default: () => [] },
     rslvdTags: { type: Array as PropType<string[]>, default: () => [] },
   },
   emits: ['close', 'save'],
   data() {
     return {
       title: "add",
+      // Goes up when the JSON editor replaces the object, see Inbound.vue
+      formKey: 0,
       dnsServer: createDnsServer("local",{tag: "dns-" + RandomUtil.randomSeq(3)}),
       dnsTypes: Object.keys(DnsTypes).map((key,index) => ({title: key, value: Object.values(DnsTypes)[index]})),
       HasServer: [DnsTypes.TCP, DnsTypes.UDP, DnsTypes.TLS, DnsTypes.QUIC, DnsTypes.HTTPS, DnsTypes.HTTP3],
       HasHeaders: [DnsTypes.HTTPS, DnsTypes.HTTP3],
       HasTls: [DnsTypes.TLS, DnsTypes.QUIC, DnsTypes.HTTPS, DnsTypes.HTTP3],
-      WithoutDial: [DnsTypes.Hosts, DnsTypes.Tailscale, DnsTypes.FakeIP, DnsTypes.Resolved],
+      // These ask the DNS servers that an endpoint learned from its network.
+      HasEndpoint: [DnsTypes.Tailscale, DnsTypes.OpenConnect, DnsTypes.OpenVPN],
+      WithoutDial: [DnsTypes.Hosts, DnsTypes.Tailscale, DnsTypes.OpenConnect, DnsTypes.OpenVPN, DnsTypes.FakeIP, DnsTypes.Resolved],
     }
   },
   computed:{
+    serverOptions(): FormOption[] {
+      const options = [fieldOption(this.dnsServer, this.$t('dns.rule.acceptDefault'), 'accept_default_resolvers', true)]
+      if (this.HasEndpoint.includes(this.dnsServer.type)) {
+        options.push(fieldOption(this.dnsServer, this.$t('dns.rule.acceptSearch'), 'accept_search_domain', true))
+      }
+      return options
+    },
+    endpointTags(): string[] {
+      switch (this.dnsServer.type) {
+        case DnsTypes.OpenConnect: return this.ocTags
+        case DnsTypes.OpenVPN: return this.ovpnTags
+        default: return this.tsTags
+      }
+    },
     hostsPath: {
       get() { return this.dnsServer.path },
       set(v: string) {
@@ -356,6 +406,12 @@ export default {
         this.dnsServer = createDnsServer("local",{tag: "dns-" + RandomUtil.randomSeq(3)})
         this.title = 'add'
       }
+    },
+    applyJson(data: Record<string, unknown>) {
+      // The TLS form edits this object in place.
+      if (this.HasTls.includes(data.type as string)) data.tls ??= {}
+      this.dnsServer = data as typeof this.dnsServer
+      this.formKey++
     },
     changeType(dnsType: string) {
       this.dnsServer = createDnsServer(dnsType,{tag: this.dnsServer.tag})

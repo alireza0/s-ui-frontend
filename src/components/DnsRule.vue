@@ -54,6 +54,47 @@
           hide-details
         />
       </v-col>
+      <v-col
+        v-if="optionQueryType"
+        cols="12"
+        sm="6"
+      >
+        <v-combobox
+          v-model="queryType"
+          :items="queryTypes"
+          :label="$t('dns.rule.queryType')"
+          multiple
+          chips
+          closable-chips
+          hide-details
+        />
+      </v-col>
+      <v-col
+        v-if="optionNetwork"
+        cols="12"
+        sm="6"
+      >
+        <v-select
+          v-model="network"
+          :items="['tcp', 'udp']"
+          :label="$t('network')"
+          multiple
+          chips
+          hide-details
+        />
+      </v-col>
+      <v-col
+        v-if="optionClashMode"
+        cols="12"
+        sm="6"
+      >
+        <v-combobox
+          v-model="rule.clash_mode"
+          :items="['Rule', 'Global', 'Direct']"
+          :label="$t('rule.clashMode')"
+          hide-details
+        />
+      </v-col>
     </v-row>
     <v-row v-if="optionDomain">
       <v-col
@@ -289,6 +330,30 @@
             </v-list-item>
             <v-list-item>
               <v-switch
+                v-model="optionQueryType"
+                color="primary"
+                :label="$t('dns.rule.queryType')"
+                hide-details
+              />
+            </v-list-item>
+            <v-list-item>
+              <v-switch
+                v-model="optionNetwork"
+                color="primary"
+                :label="$t('network')"
+                hide-details
+              />
+            </v-list-item>
+            <v-list-item>
+              <v-switch
+                v-model="optionClashMode"
+                color="primary"
+                :label="$t('rule.clashMode')"
+                hide-details
+              />
+            </v-list-item>
+            <v-list-item>
+              <v-switch
                 v-model="optionDomain"
                 color="primary"
                 :label="$t('rule.domainRules')"
@@ -357,6 +422,10 @@ interface DnsRuleShape {
   source_port?: number[]
   source_port_range?: string[]
   rule_set?: string[]
+  // sing-box takes a single value as well as a list of them
+  query_type?: string | number | (string | number)[]
+  network?: string | string[]
+  clash_mode?: string
 }
 
 // The parent owns the rule object and this form edits it in place, so it is a
@@ -400,6 +469,31 @@ const optionIPver = computed({
 const optionProtocol = computed({
   get() { return rule.value.protocol != undefined },
   set(v: boolean) { rule.value.protocol = v ? ['http'] : undefined }
+})
+const optionQueryType = computed({
+  get() { return rule.value.query_type != undefined },
+  set(v: boolean) { rule.value.query_type = v ? [] : undefined }
+})
+const optionNetwork = computed({
+  get() { return rule.value.network != undefined },
+  set(v: boolean) { rule.value.network = v ? [] : undefined }
+})
+const optionClashMode = computed({
+  get() { return rule.value.clash_mode != undefined },
+  set(v: boolean) { rule.value.clash_mode = v ? 'Rule' : undefined }
+})
+const queryTypes = ['A', 'AAAA', 'HTTPS', 'SVCB', 'CNAME', 'MX', 'TXT', 'NS', 'PTR', 'SRV', 'SOA', 'ANY']
+// A type is an upper case name, or a number for one without a name.
+const queryType = computed({
+  get() { return [rule.value.query_type ?? []].flat().map(String) },
+  set(v: string[]) {
+    rule.value.query_type = v.map(t => t.trim()).filter(t => t.length > 0)
+      .map(t => /^\d+$/.test(t) ? Number(t) : t.toUpperCase())
+  }
+})
+const network = computed({
+  get() { return [rule.value.network ?? []].flat() },
+  set(v: string[]) { rule.value.network = v }
 })
 const optionDomain = computed({
   get() { return Object.keys(rule.value).some(r => domainKeys.includes(r)) },

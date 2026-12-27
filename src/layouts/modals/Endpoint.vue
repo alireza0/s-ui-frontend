@@ -13,7 +13,10 @@
         />
       </v-card-title>
       <v-divider />
-      <v-card-text style="padding: 0 16px; overflow-y: scroll;">
+      <v-card-text
+        :key="formKey"
+        style="padding: 0 16px; overflow-y: scroll;"
+      >
         <v-row>
           <v-col
             cols="12"
@@ -85,6 +88,11 @@
         />
       </v-card-text>
       <v-card-actions>
+        <JsonEdit
+          :source="() => endpoint"
+          lock-type
+          @apply="applyJson"
+        />
         <v-spacer />
         <v-btn
           color="primary"
@@ -109,6 +117,7 @@
 <script lang="ts">
 import { PropType } from 'vue'
 import { EpTypes, createEndpoint } from '@/types/endpoints'
+import JsonEdit from '@/components/JsonEdit.vue'
 import DocLink from '@/components/DocLink.vue'
 import RandomUtil from '@/plugins/randomUtil'
 import Dial from '@/components/Dial.vue'
@@ -124,7 +133,7 @@ import { push } from 'notivue'
 import { i18n } from '@/locales'
 import Data from '@/store/modules/data'
 export default {
-  components: { DocLink, Dial, Wireguard, Warp, TailscaleVue, OpenConnect, OpenConnectTls, OpenVpn, OpenVpnTls },
+  components: { DocLink, JsonEdit, Dial, Wireguard, Warp, TailscaleVue, OpenConnect, OpenConnectTls, OpenVpn, OpenVpnTls },
   props: {
     visible: { type: Boolean, required: true },
     // A JSON string of the endpoint being edited, empty when adding a new one.
@@ -137,6 +146,8 @@ export default {
     return {
       endpoint: createEndpoint("wireguard",{ "tag": "" }),
       title: "add",
+      // Goes up when the JSON editor replaces the object, see Inbound.vue
+      formKey: 0,
       tab: "t1",
       loading: false,
       epTypes: EpTypes,
@@ -157,15 +168,21 @@ export default {
     },
   },
   methods: {
+    load(data: Record<string, unknown>) {
+      this.endpoint = createEndpoint(data.type as string, data)
+      // An openvpn-server saved before it had client-config extras comes
+      // back with a null ext, and the form edits that object in place.
+      if (this.endpoint.type == EpTypes.OpenVPNServer && !this.endpoint.ext) {
+        this.endpoint.ext = {}
+      }
+    },
+    applyJson(data: Record<string, unknown>) {
+      this.load(data)
+      this.formKey++
+    },
     async updateData(id: number) {
       if (id > 0) {
-        const newData = JSON.parse(this.$props.data)
-        this.endpoint = createEndpoint(newData.type, newData)
-        // An openvpn-server saved before it had client-config extras comes
-        // back with a null ext, and the form edits that object in place.
-        if (this.endpoint.type == EpTypes.OpenVPNServer && !this.endpoint.ext) {
-          this.endpoint.ext = {}
-        }
+        this.load(JSON.parse(this.$props.data))
         this.title = "edit"
       }
       else {

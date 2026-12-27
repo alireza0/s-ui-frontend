@@ -314,6 +314,20 @@
               hide-details
             />
           </v-col>
+          <v-col
+            v-if="appConfig.experimental.cache_file"
+            cols="12"
+            sm="6"
+            md="3"
+            lg="2"
+          >
+            <v-switch
+              v-model="appConfig.experimental.cache_file.store_dns"
+              color="primary"
+              :label="$t('basic.exp.storeDns')"
+              hide-details
+            />
+          </v-col>
         </v-row>
         <v-row>
           <v-col class="v-card-subtitle">

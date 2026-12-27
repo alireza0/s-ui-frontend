@@ -23,17 +23,6 @@
           :label="$t('types.ts.acceptRoutes')"
         />
       </v-col>
-      <v-col
-        cols="12"
-        sm="6"
-        md="4"
-      >
-        <v-switch
-          v-model="data.advertise_exit_node"
-          color="primary"
-          :label="$t('types.ts.advExitNode')"
-        />
-      </v-col>
     </v-row>
     <v-alert
       v-if="exitNodeConflict"
@@ -202,6 +191,19 @@
         />
       </v-col>
     </v-row>
+    <v-row v-if="optionAdvExitNode">
+      <v-col
+        cols="12"
+        sm="6"
+        md="4"
+      >
+        <v-switch
+          v-model="data.advertise_exit_node"
+          color="primary"
+          :label="$t('types.ts.advExitNode')"
+        />
+      </v-col>
+    </v-row>
     <v-row v-if="optionAdvTags">
       <v-col
         cols="12"
@@ -243,7 +245,7 @@
         <v-switch
           :model-value="sshOptions[key] ?? false"
           color="primary"
-          :label="$t('types.ts.ssh.' + key)"
+          :label="'SSH: ' + $t('types.ts.ssh.' + key)"
           @update:model-value="setSshRestriction(key, $event)"
         />
       </v-col>
@@ -338,6 +340,14 @@
                 v-model="optionAdvRoutes"
                 color="primary"
                 :label="$t('types.ts.advRoutes')"
+                hide-details
+              />
+            </v-list-item>
+            <v-list-item>
+              <v-switch
+                v-model="optionAdvExitNode"
+                color="primary"
+                :label="$t('types.ts.advExitNode')"
                 hide-details
               />
             </v-list-item>
@@ -472,6 +482,11 @@ const optionAdvRoutes = computed({
 
 // sing-box refuses to start an endpoint that is an exit node and uses one.
 const exitNodeConflict = computed((): boolean => !!data.value.advertise_exit_node && !!data.value.exit_node)
+
+const optionAdvExitNode = computed({
+  get: (): boolean => data.value.advertise_exit_node !== undefined,
+  set: (v: boolean) => { data.value.advertise_exit_node = v ? true : undefined },
+})
 
 const optionAdvTags = computed({
   get: (): boolean => data.value.advertise_tags !== undefined,

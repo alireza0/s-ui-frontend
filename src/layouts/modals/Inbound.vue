@@ -25,6 +25,7 @@
       />
       <v-card-text style="padding: 0 16px; overflow-y: scroll;">
         <v-container
+          :key="formKey"
           style="padding: 0;"
           :hidden="loading"
         >
@@ -209,6 +210,11 @@
         </v-container>
       </v-card-text>
       <v-card-actions>
+        <JsonEdit
+          :source="() => inbound"
+          lock-type
+          @apply="applyJson"
+        />
         <v-spacer />
         <v-btn
           color="primary"
@@ -238,6 +244,7 @@
 import { PropType } from 'vue'
 import { InTypes, createInbound, Addr, ShadowTLS } from '@/types/inbounds'
 import { tls } from '@/types/tls'
+import JsonEdit from '@/components/JsonEdit.vue'
 import DocLink from '@/components/DocLink.vue'
 import RandomUtil from '@/plugins/randomUtil'
 import Dial from '@/components/Dial.vue'
@@ -263,7 +270,7 @@ import OutJsonVue from '@/components/OutJson.vue'
 import Data from '@/store/modules/data'
 export default {
   components: {
-    DocLink,
+    DocLink, JsonEdit,
     Listen, InTls, Hysteria2, Naive, Direct, Shadowsocks,
     Users, Hysteria, ShadowTls, TProxy, Multiplex, Tuic, Tun,
     AnyTls, Transport, AddrVue, OutJsonVue, Dial, Snell, Cloudflared
@@ -279,6 +286,9 @@ export default {
     return {
       inbound: createInbound("direct",{ id:0, "tag": "" }),
       title: "add",
+      // Goes up when the JSON editor replaces the object: the forms read some of
+      // it only when they are created.
+      formKey: 0,
       loading: false,
       side: "s",
       inTypes: InTypes,
@@ -362,6 +372,14 @@ export default {
         this.inbound.out_json = {}
       }
       this.loading = false
+    },
+    applyJson(data: Record<string, unknown>) {
+      this.inbound = data as unknown as typeof this.inbound
+      if (this.HasInData.includes(this.inbound.type)) {
+        this.inbound.addrs ??= []
+        this.inbound.out_json ??= {}
+      }
+      this.formKey++
     },
     updateData(id: number) {
       if (id > 0) {

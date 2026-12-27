@@ -64,4 +64,15 @@ describe('the rule forms', () => {
     expect(await edit(DnsRuleModal, answer, vm => { vm.ruleData.rcode = 'REFUSED' })).toEqual({ action: 'predefined', rcode: 'REFUSED' })
     expect(await edit(RuleModal, { action: 'sniff', timeout: '1s' }, vm => { vm.ruleData.timeout = '' })).toEqual({ action: 'sniff' })
   })
+
+  it('drops a spoof method that has no spoof', async () => {
+    const rule = { action: 'route', outbound: 'o', tls_spoof: 'x', tls_spoof_method: 'wrong-ack' }
+    expect(await edit(RuleModal, rule, vm => { vm.ruleData.tls_spoof = '' })).toEqual({ action: 'route', outbound: 'o' })
+  })
+
+  it('save what the JSON editor changed', async () => {
+    const applied = { domain: ['a'], query_dnssec: true, action: 'evaluate', server: 's', tag: 't' }
+    const change = (vm: Vm) => (vm as unknown as { applyJson: (r: Rule) => void }).applyJson(applied)
+    expect(await edit(DnsRuleModal, { domain: ['b'], action: 'reject' }, change)).toEqual(applied)
+  })
 })

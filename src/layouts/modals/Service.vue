@@ -13,7 +13,10 @@
         />
       </v-card-title>
       <v-divider />
-      <v-card-text style="padding: 0 16px; overflow-y: scroll;">
+      <v-card-text
+        :key="formKey"
+        style="padding: 0 16px; overflow-y: scroll;"
+      >
         <v-row>
           <v-col
             cols="12"
@@ -77,6 +80,11 @@
         />
       </v-card-text>
       <v-card-actions>
+        <JsonEdit
+          :source="() => srv"
+          lock-type
+          @apply="applyJson"
+        />
         <v-spacer />
         <v-btn
           color="primary"
@@ -102,6 +110,7 @@
 import { PropType } from 'vue'
 import { SrvTypes, createSrv, Srv } from '@/types/services'
 import { tls } from '@/types/tls'
+import JsonEdit from '@/components/JsonEdit.vue'
 import DocLink from '@/components/DocLink.vue'
 import RandomUtil from '@/plugins/randomUtil'
 import Listen from '@/components/Listen.vue'
@@ -113,7 +122,7 @@ import InTLS from '@/components/tls/InTLS.vue'
 import SSMapi from '@/components/services/SSMAPI.vue'
 import Data from '@/store/modules/data'
 export default {
-  components: { DocLink, Listen, InTLS, Derp, SSMapi, Api, OomKiller, HysteriaRealm },
+  components: { DocLink, JsonEdit, Listen, InTLS, Derp, SSMapi, Api, OomKiller, HysteriaRealm },
   props: {
     visible: { type: Boolean, required: true },
     // A JSON string of the service being edited, empty when adding a new one.
@@ -129,6 +138,8 @@ export default {
     return {
       srv: createSrv("derp",{ "tag": "" }),
       title: "add",
+      // Goes up when the JSON editor replaces the object, see Inbound.vue
+      formKey: 0,
       tab: "t1",
       loading: false,
       srvTypes: SrvTypes,
@@ -145,6 +156,10 @@ export default {
     },
   },
   methods: {
+    applyJson(data: Record<string, unknown>) {
+      this.srv = createSrv(data.type as string, data)
+      this.formKey++
+    },
     async updateData(id: number) {
       if (id > 0) {
         const newData = JSON.parse(this.$props.data)

@@ -8,6 +8,8 @@ export interface Dns {
   cache_capacity?: number,
   reverse_mapping?: boolean,
   client_subnet?: string,
+  timeout?: string,
+  optimistic?: boolean | { enabled?: boolean, timeout?: string },
 }
 
 export const DnsTypes = {
@@ -23,6 +25,8 @@ export const DnsTypes = {
   DHCP: 'dhcp',
   FakeIP: 'fakeip',
   Tailscale: 'tailscale',
+  OpenConnect: 'openconnect',
+  OpenVPN: 'openvpn',
   Resolved: 'resolved',
 }
 
@@ -59,6 +63,8 @@ const defaultValues: Record<DnsType, DnsServer> = {
   dhcp: { type: 'dhcp' },
   fakeip: { type: 'fakeip', inet4_range: '198.18.0.0/15', inet6_range: 'fc00::/18' },
   tailscale: { type: 'tailscale' },
+  openconnect: { type: 'openconnect' },
+  openvpn: { type: 'openvpn' },
   resolved: { type: 'resolved' },
 }
 export function createDnsServer<T extends DnsServer>(type: string, json?: Partial<T>): DnsServer {
@@ -117,7 +123,7 @@ export interface logicalDnsRule extends generalDnsRule {
 export interface dnsRule extends generalDnsRule {
   inbound?: string[]
   ip_version?: 4 | 6
-  query_type?: string
+  query_type?: string | number | (string | number)[]
   network?: string[]
   auth_user?: string[]
   protocol?: string[]

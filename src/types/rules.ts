@@ -32,9 +32,6 @@ export const actionKeys = [
   'timeout',
   'strategy',
   'server',
-  // these have no input in the form
-  'network_strategy',
-  'fallback_delay',
   'tls_fragment',
   'tls_fragment_fallback_delay',
   'tls_record_fragment',
@@ -44,6 +41,9 @@ export const actionKeys = [
   'disable_optimistic_cache',
   'rewrite_ttl',
   'client_subnet',
+  // these have no input in the form
+  'network_strategy',
+  'fallback_delay',
 ]
 export interface logicalRule extends generalRule {
   type: 'logical' | 'simple'

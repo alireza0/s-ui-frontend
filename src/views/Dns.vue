@@ -6,6 +6,8 @@
     :index="dnsModal.index"
     :data="dnsModal.data"
     :ts-tags="tsTags"
+    :oc-tags="ocTags"
+    :ovpn-tags="ovpnTags"
     :rslvd-tags="rslvdTags"
     @close="closeDnsModal"
     @save="saveDnsModal"
@@ -138,7 +140,64 @@
             :label="$t('dns.reverseMapping')"
           />
         </v-col>
+        <v-col
+          v-if="dns.optimistic != undefined"
+          cols="auto"
+        >
+          <v-checkbox
+            v-model="optimistic"
+            hide-details
+            :label="$t('dns.optimistic')"
+          />
+        </v-col>
+        <v-col
+          v-if="optimistic"
+          cols="12"
+          sm="6"
+          md="3"
+          lg="2"
+        >
+          <v-text-field
+            v-model="optimisticTimeout"
+            hide-details
+            placeholder="3d"
+            persistent-placeholder
+            :label="$t('dns.optimisticTimeout')"
+          />
+        </v-col>
+        <v-col
+          v-if="dns.timeout != undefined"
+          cols="12"
+          sm="6"
+          md="3"
+          lg="2"
+        >
+          <v-text-field
+            v-model="dns.timeout"
+            hide-details
+            :label="$t('dns.queryTimeout')"
+          />
+        </v-col>
+        <v-spacer />
+        <v-col
+          cols="auto"
+          align-self="center"
+        >
+          <OptionsMenu
+            :label="$t('dns.options')"
+            :options="dnsOptions"
+          />
+        </v-col>
       </v-row>
+      <v-alert
+        v-if="optimisticConflict"
+        type="warning"
+        variant="tonal"
+        density="compact"
+        class="my-2"
+      >
+        {{ $t('dns.optimisticConflict') }}
+      </v-alert>
     </v-col>
   </v-row>
   <v-row>
@@ -274,6 +333,9 @@ import type { DnsRuleRow, DnsServerRow } from '@/store/modules/data'
 import { computed, ref, onBeforeMount } from 'vue'
 import DnsVue from '@/layouts/modals/Dns.vue'
 import DnsRuleVue from '@/layouts/modals/DnsRule.vue'
+import OptionsMenu from '@/components/OptionsMenu.vue'
+import { FormOption, fieldOption } from '@/plugins/formOptions'
+import { i18n } from '@/locales'
 import RuleTable from '@/components/RuleTable.vue'
 import { Config } from '@/types/config'
 import { actionDnsRuleKeys, Dns, dnsRule, DnsServer } from '@/types/dns'
@@ -305,6 +367,15 @@ const tsTags = computed((): string[] => {
   return Data().endpoints?.filter(e => e.type == "tailscale").map(e => e.tag)
 })
 
+const ocTags = computed((): string[] => {
+  return Data().endpoints?.filter(e => e.type == "openconnect").map(e => e.tag)
+})
+
+// Only a client is pushed DNS servers.
+const ovpnTags = computed((): string[] => {
+  return Data().endpoints?.filter(e => e.type == "openvpn-client").map(e => e.tag)
+})
+
 const rslvdTags = computed((): string[] => {
   return Data().services?.filter(e => e.type == "resolved").map(e => e.tag)
 })
@@ -319,6 +390,8 @@ const stateChange = computed(() => {
 
 const saveConfig = async () => {
   loading.value = true
+  // An empty string is no duration to sing-box.
+  if (!dns.value.timeout) delete dns.value.timeout
   const success = await Data().save("config", "set", appConfig.value)
   if (success) {
     oldConfig.value = JSON.parse(JSON.stringify(Data().config))
@@ -344,6 +417,31 @@ const finalDns = computed({
   get() { return dns.value?.final?? '' },
   set(v:string) { dns.value.final = v.length>0 ? v : undefined }
 })
+
+// sing-box takes a bare boolean, or an object when a timeout goes with it.
+const optimistic = computed({
+  get(): boolean {
+    const v = dns.value.optimistic
+    return typeof v == 'object' ? v?.enabled === true : v === true
+  },
+  set(v: boolean) { dns.value.optimistic = v }
+})
+
+const optimisticTimeout = computed({
+  get(): string {
+    const v = dns.value.optimistic
+    return typeof v == 'object' ? v?.timeout ?? '' : ''
+  },
+  set(v: string) { dns.value.optimistic = v ? { enabled: true, timeout: v } : true }
+})
+
+// sing-box does not start with the two together.
+const optimisticConflict = computed(() => optimistic.value && !!(dns.value.disable_cache || dns.value.disable_expire))
+
+const dnsOptions = computed((): FormOption[] => [
+  fieldOption(dns.value, i18n.global.t('dns.optimistic'), 'optimistic', true),
+  fieldOption(dns.value, i18n.global.t('dns.queryTimeout'), 'timeout', '10s'),
+])
 
 const dnsRules = computed((): DnsRuleRow[] => Data().dnsRules)
 

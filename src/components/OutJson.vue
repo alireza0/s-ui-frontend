@@ -108,6 +108,32 @@
           clearable
         />
       </v-col>
+      <v-col
+        v-if="type == inTypes.Hysteria2 && inData.out_json.bbr_profile != undefined"
+        cols="12"
+        sm="6"
+        md="4"
+      >
+        <v-select
+          v-model="inData.out_json.bbr_profile"
+          :items="['conservative', 'standard', 'aggressive']"
+          :label="$t('types.hy.bbrProfile')"
+          hide-details
+        />
+      </v-col>
+      <v-col
+        v-if="type == inTypes.Hysteria2 && inData.out_json.disable_chrome_parrot != undefined"
+        cols="12"
+        sm="6"
+        md="4"
+      >
+        <v-switch
+          v-model="inData.out_json.disable_chrome_parrot"
+          color="primary"
+          :label="$t('types.hy.noChromeParrot')"
+          hide-details
+        />
+      </v-col>
       <template v-if="type == inTypes.TUIC">
         <v-col
           cols="12"
@@ -150,7 +176,7 @@
         />
       </v-col>
     </v-row>
-    <v-row v-else-if="[inTypes.Hysteria, inTypes.Hysteria2].includes(type)">
+    <v-row v-else-if="isHysteria && portHopping.on">
       <v-col
         cols="12"
         sm="8"
@@ -167,13 +193,36 @@
       >
         <v-text-field
           v-model.number="hop_interval"
-          :label="$t('ruleset.interval')"
+          :label="$t('types.hy.hopInterval')"
+          type="number"
+          min="0"
+          :suffix="$t('date.s')"
+        />
+      </v-col>
+      <v-col
+        v-if="type == inTypes.Hysteria2"
+        cols="12"
+        sm="6"
+        md="4"
+      >
+        <v-text-field
+          v-model.number="hop_interval_max"
+          :label="$t('types.hy.hopIntervalMax')"
           type="number"
           min="0"
           :suffix="$t('date.s')"
         />
       </v-col>
     </v-row>
+    <v-alert
+      v-if="type == inTypes.Hysteria2 && !viaRealm && portHopping.on && hopConflict"
+      type="warning"
+      variant="tonal"
+      density="compact"
+      class="my-2"
+    >
+      {{ $t('types.hy.hopConflict') }}
+    </v-alert>
     <Headers
       v-if="type == inTypes.HTTP"
       :data="inData.out_json"
@@ -188,6 +237,13 @@
       :data="outJson"
       direction="out_json"
     />
+    <v-card-actions v-if="isHysteria">
+      <v-spacer />
+      <OptionsMenu
+        :label="$t(type == inTypes.Hysteria2 ? 'types.hy.hy2Options' : 'types.hy.hyOptions')"
+        :options="hysteriaOptions"
+      />
+    </v-card-actions>
   </v-card>
 </template>
 
@@ -195,6 +251,10 @@
 import { computed } from 'vue'
 import { InTypes, Inbound } from '@/types/inbounds'
 import { Outbound } from '@/types/outbounds'
+import { durationSeconds, hopIntervalConflict } from '@/plugins/hopInterval'
+import OptionsMenu from './OptionsMenu.vue'
+import { FormOption, fieldOption } from '@/plugins/formOptions'
+import { i18n } from '@/locales'
 import Network from './Network.vue'
 import UoT from './UoT.vue'
 import Headers from './Headers.vue'
@@ -216,6 +276,9 @@ interface OutJsonFields {
   stream_receive_window?: number | string
   server_ports?: string[]
   hop_interval?: string
+  hop_interval_max?: string
+  bbr_profile?: string
+  disable_chrome_parrot?: boolean
   udp_relay_mode?: 'native' | 'quic'
   udp_over_stream?: boolean
   realm?: { token?: string }
@@ -301,11 +364,34 @@ const packet_encoding = computed({
 
 const server_ports = computed({
   get: (): string | never[] => inData.value.out_json.server_ports?.join(',') ?? [],
-  set: (v: string) => { inData.value.out_json.server_ports = v.length > 0 ? v.split(',') : undefined },
+  set: (v: string) => { inData.value.out_json.server_ports = v.length > 0 ? v.split(',') : [] },
 })
 
 const hop_interval = computed({
   get: () => inData.value.out_json.hop_interval ? parseInt(inData.value.out_json.hop_interval.replace('s', '')) : 0,
   set: (v: number) => { inData.value.out_json.hop_interval = v > 0 ? v + 's' : undefined },
 })
+
+const hop_interval_max = computed({
+  get: (): number => durationSeconds(inData.value.out_json.hop_interval_max),
+  set: (v: number) => { inData.value.out_json.hop_interval_max = v > 0 ? v + 's' : undefined },
+})
+
+const isHysteria = computed((): boolean => props.type == InTypes.Hysteria || props.type == InTypes.Hysteria2)
+
+const portHopping = computed((): FormOption => fieldOption(inData.value.out_json, i18n.global.t('rule.portRange'), 'server_ports', [], ['hop_interval', 'hop_interval_max']))
+
+const hysteriaOptions = computed((): FormOption[] => {
+  const options: FormOption[] = []
+  if (!viaRealm.value) options.push(portHopping.value)
+  if (props.type == InTypes.Hysteria2) {
+    options.push(
+      fieldOption(inData.value.out_json, i18n.global.t('types.hy.bbrProfile'), 'bbr_profile', 'standard'),
+      fieldOption(inData.value.out_json, i18n.global.t('types.hy.noChromeParrot'), 'disable_chrome_parrot', true),
+    )
+  }
+  return options
+})
+
+const hopConflict = computed((): boolean => hopIntervalConflict(inData.value.out_json.hop_interval, inData.value.out_json.hop_interval_max))
 </script>

@@ -23,11 +23,11 @@ const mountForm = (options: Record<string, unknown>) => {
 }
 
 describe('Tailscale endpoint form', () => {
-  it('offers advertise_exit_node without advertise_routes', async () => {
-    const { data, field } = mountForm({})
-    field('VSwitch', t('advExitNode'))!.vm.$emit('update:modelValue', true)
-    expect(data.advertise_exit_node).toBe(true)
-    expect(data).not.toHaveProperty('advertise_routes')
+  it('offers advertise_exit_node without advertise_routes', () => {
+    expect(mountForm({}).field('VSwitch', t('advExitNode'))).toBeUndefined()
+    const { field } = mountForm({ advertise_exit_node: true })
+    expect(field('VSwitch', t('advExitNode'))!.props('modelValue')).toBe(true)
+    expect(field('VTextField', t('advRoutes') + ' ' + i18n.global.t('commaSeparated'))).toBeUndefined()
   })
 
   it.each([
@@ -51,12 +51,12 @@ describe('Tailscale endpoint form', () => {
 
   it.each([[true], [{ enabled: true }]])('edits ssh_server given as %j', (ssh_server) => {
     const { data, field } = mountForm({ ssh_server })
-    field('VSwitch', t('ssh.disable_sftp'))!.vm.$emit('update:modelValue', true)
+    field('VSwitch', 'SSH: ' + t('ssh.disable_sftp'))!.vm.$emit('update:modelValue', true)
     expect(data.ssh_server).toEqual({ enabled: true, disable_sftp: true })
   })
 
   it('hides the ssh restrictions when the server is off', () => {
     const { field } = mountForm({ ssh_server: false })
-    expect(field('VSwitch', t('ssh.disable_sftp'))).toBeUndefined()
+    expect(field('VSwitch', 'SSH: ' + t('ssh.disable_sftp'))).toBeUndefined()
   })
 })
