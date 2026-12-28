@@ -123,15 +123,6 @@
           </v-list-item>
         </v-list>
       </v-menu>
-      <v-btn
-        variant="outlined"
-        color="warning"
-        :loading="loading"
-        :disabled="stateChange"
-        @click="saveConfig"
-      >
-        {{ $t('actions.save') }}
-      </v-btn>
     </v-col>
   </v-row>
   <v-row>
@@ -234,6 +225,19 @@
           />
         </v-col>
       </v-row>
+    </v-col>
+    <!-- Saves the fields above only: rules and rule-sets are stored as soon as
+         they change. -->
+    <v-col cols="12">
+      <v-btn
+        variant="outlined"
+        color="warning"
+        :loading="loading"
+        :disabled="stateChange"
+        @click="saveConfig"
+      >
+        {{ $t('actions.save') }}
+      </v-btn>
     </v-col>
   </v-row>
   <v-row>

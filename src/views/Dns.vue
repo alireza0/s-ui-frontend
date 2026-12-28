@@ -46,15 +46,6 @@
       >
         {{ $t('dns.rule.add') }}
       </v-btn>
-      <v-btn
-        variant="outlined"
-        color="warning"
-        :loading="loading"
-        :disabled="stateChange"
-        @click="saveConfig"
-      >
-        {{ $t('actions.save') }}
-      </v-btn>
     </v-col>
   </v-row>
   <v-row>
@@ -212,6 +203,19 @@
       >
         {{ $t('dns.optimisticConflict') }}
       </v-alert>
+    </v-col>
+    <!-- Saves the fields above only: servers and rules are stored as soon as
+         they change. -->
+    <v-col cols="12">
+      <v-btn
+        variant="outlined"
+        color="warning"
+        :loading="loading"
+        :disabled="stateChange"
+        @click="saveConfig"
+      >
+        {{ $t('actions.save') }}
+      </v-btn>
     </v-col>
   </v-row>
   <v-row>
